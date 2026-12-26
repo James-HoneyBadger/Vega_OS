@@ -10,7 +10,7 @@ import tempfile
 import time
 from qemu_desktop import firmware, command, FB
 
-def run(qemu, image, reference, gate, capture, *, bad_map=False, storage=False):
+def run(qemu, image, reference, gate, capture, *, bad_map=False, storage=False, hub_mode=False):
     length = 672 * 480 * 4
     with tempfile.TemporaryDirectory(prefix="vega-usb-") as directory:
         work = Path(directory)
@@ -18,15 +18,22 @@ def run(qemu, image, reference, gate, capture, *, bad_map=False, storage=False):
         cmd = [qemu, "-machine", "pc,accel=tcg", "-cpu", "qemu32", "-m", "320",
                "-kernel", str(work / "smoke.elf"), "-display", "none", "-serial",
                "none", "-monitor", "none", "-nic", "none", "-no-reboot", "-no-shutdown",
-               "-usb", "-device", "usb-kbd,id=kbd,port=1",
+               "-usb",
                "-qmp", f"unix:{work / 'qmp.sock'},server=on,wait=off"]
         sentinel = work / "storage.img"
-        if storage:
+        if hub_mode:
+            cmd += ["-device", "usb-hub,id=hub,port=1,ports=8,port-power=on",
+                    "-device", "usb-kbd,id=kbd,port=1.1",
+                    "-device", "usb-mouse,id=mouse,port=1.8",
+                    "-device", "usb-hub,id=nested,port=1.4,ports=4"]
+        else:
+            cmd += ["-device", "usb-kbd,id=kbd,port=1"]
+        if storage or hub_mode:
             sentinel.write_bytes(b"VEGA READ ONLY" * 65536)
             before = sentinel.read_bytes()
             cmd += ["-drive", f"if=none,id=probe,file={sentinel},format=raw,readonly=on",
-                    "-device", "usb-storage,drive=probe,port=2"]
-        else:
+                    "-device", "usb-storage,id=storage,drive=probe,port=" + ("1.3" if hub_mode else "2")]
+        elif not hub_mode:
             cmd += ["-device", "usb-mouse,id=mouse,port=2"]
         with (work / "qemu.log").open("wb") as log:
             proc = subprocess.Popen(cmd, stdout=log, stderr=log)
@@ -53,7 +60,7 @@ def run(qemu, image, reference, gate, capture, *, bad_map=False, storage=False):
                                             page, str(expected)], check=True,
                                            stdout=subprocess.DEVNULL)
                             goal = expected.read_bytes()
-                            deadline = time.monotonic() + 14
+                            deadline = time.monotonic() + 20
                             while time.monotonic() < deadline:
                                 command(stream, "pmemsave", {"val": FB, "size": length,
                                                             "filename": str(raw)})
@@ -63,7 +70,8 @@ def run(qemu, image, reference, gate, capture, *, bad_map=False, storage=False):
                                     return
                                 time.sleep(0.15)
                             for candidate in ("usb", "usb-keyboard", "usb-mouse", "usb-none",
-                                              "usb-empty", "usb-gate", "physical"):
+                                              "usb-empty", "usb-gate", "usb-hub", "usb-hub-keyboard",
+                                              "usb-hub-mouse", "usb-hub-empty", "physical"):
                                 subprocess.run([str(reference), "480", candidate,
                                                 page, str(expected)], check=True,
                                                stdout=subprocess.DEVNULL)
@@ -95,6 +103,46 @@ def run(qemu, image, reference, gate, capture, *, bad_map=False, storage=False):
                             return
                         if gate:
                             verify("desktop", "usb-none")
+                            return
+                        if hub_mode:
+                            verify("desktop", "usb-hub")
+                            key("ret"); verify("tessera", "usb-hub")
+                            key("spc"); verify("step", "usb-hub")
+                            key("r"); verify("tessera", "usb-hub")
+                            key("esc"); verify("desktop", "usb-hub")
+                            move("x", 32); verify("selected1", "usb-hub")
+                            move("y", 32); verify("selected3", "usb-hub")
+                            click("left"); verify("resources", "usb-hub")
+                            click("right"); verify("selected3", "usb-hub")
+                            command(stream, "device_del", {"id": "kbd"})
+                            verify("selected3", "usb-hub-mouse")
+                            command(stream, "device_add", {"driver": "usb-kbd", "id": "kbd2", "port": "1.2"})
+                            verify("selected3", "usb-hub")
+                            command(stream, "device_del", {"id": "mouse"})
+                            verify("selected3", "usb-hub-keyboard") # port 8 bitmap second byte
+                            command(stream, "device_add", {"driver": "usb-mouse", "id": "mouse2", "port": "1.8"})
+                            verify("selected3", "usb-hub")
+                            key("ret"); verify("resources", "usb-hub")
+                            key("esc"); verify("selected3", "usb-hub")
+                            # Storage and nested hub never configured. Detach all children,
+                            # then verify hub hotplug (including different root addresses).
+                            for device in ("kbd2", "mouse2", "storage", "nested"):
+                                command(stream, "device_del", {"id": device})
+                                time.sleep(0.15)
+                            verify("selected3", "usb-hub-empty")
+                            command(stream, "device_del", {"id": "hub"})
+                            verify("selected3", "usb-empty")
+                            command(stream, "device_add", {"driver": "usb-hub", "id": "hub2",
+                                    "port": "2", "ports": 4, "port-power": False})
+                            verify("selected3", "usb-hub-empty")
+                            command(stream, "device_add", {"driver": "usb-kbd", "id": "kbd3", "port": "2.1"})
+                            verify("selected3", "usb-hub-keyboard")
+                            command(stream, "device_add", {"driver": "usb-mouse", "id": "mouse3", "port": "2.4"})
+                            verify("selected3", "usb-hub")
+                            key("ret"); verify("resources", "usb-hub")
+                            assert sentinel.read_bytes() == before
+                            print("PASS: 8-port and 4-port hubs, topology/address changes, nested hub and storage rejected", flush=True)
+                            if capture: capture.write_bytes(raw.read_bytes())
                             return
                         if storage:
                             verify("desktop", "usb-keyboard")
@@ -141,6 +189,7 @@ def main():
     run(args.qemu, args.usb_emulator.resolve(), args.reference.resolve(), False, args.capture,
         storage=True)
     run(args.qemu, args.usb_emulator.resolve(), args.reference.resolve(), False, args.capture)
+    run(args.qemu, args.usb_emulator.resolve(), args.reference.resolve(), False, args.capture, hub_mode=True)
 
 if __name__ == "__main__":
     main()

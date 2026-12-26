@@ -15,8 +15,8 @@ under Apple TV OS, or a complete port of Vega's existing drivers.
   in a separate emulator-only keyboard build. Other applications are marked
   pending rather than pretending to work.
 - The default physical-target build draws the desktop and halts. A distinct
-  experimental input build adds narrowly gated UHCI boot-HID and Apple IR
-  report handling. See [input bring-up](INPUT.md) for test scope and limits.
+  experimental input build adds narrowly gated UHCI boot-HID, single-tier
+  USB hub support and Apple IR report handling. See [input bring-up](INPUT.md) for test scope and limits.
   No GPU mode setting, general RAM allocator, ATA/USB disk driver, network
   or firmware calls.
 
@@ -59,8 +59,8 @@ boot.efi and recovery media arrangement before asking for boot approval.
 ## SuperDeluxe roadmap
 
 1. Confirm 720p/480p HDMI on the actual unit and record first light.
-2. Qualify the experimental USB/IR build on the actual unit; qualify
-   EHCI routing and hubs separately if needed.
+2. Qualify the experimental USB/IR and full-speed hub build on the actual
+   unit; investigate EHCI routing separately if needed.
 3. Reuse Vega's portable application logic: HB PILOT, HB BASIC, TesseraGrid,
    Paint, Reversi, shell and file manager. Implement a larger desktop
    windowing model rather than assuming ESP32 peripherals carry over.

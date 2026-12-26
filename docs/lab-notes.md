@@ -338,3 +338,37 @@ privately on Mac Studio.
   Apple TV internal disk unchanged. Internal installation backup still
   unverified. Real Apple TV boot, actual USB/IR reception and controller
   routing await physical qualification.
+
+## Apple TV 1 single-tier USB hub support — 2026-12-26
+
+- Added bounded full-speed USB hub-class support to the gated UHCI input
+  target (up to eight ports per root, no cascading). Validated hub and
+  endpoint descriptors, port power/status/reset, change bitmap, and
+  disjoint fixed per-controller addresses. Unsupported/failed devices
+  isolated before another address-zero enumeration. Hub count on HDMI.
+- Found an older emulated hub's 10-byte descriptor for eight ports
+  (compact unused power-control mask, full two-byte removable map).
+  Added a bounded legacy-form parser and regression fixture.
+- GCC/G++ 14.2.0 and ld 2.44, local and Acer: clean host/incremental
+  input tests and Mach-O format checks passed; hub fixtures passed
+  ASan/UBSan (leak detection off). No unresolved symbols or relocations.
+  Default HDMI-only build still contains no port I/O.
+- Acer QEMU 10.0.13 TCG: keyboard and mouse simultaneously behind
+  an eight-port power-switched hub (ports 1 and 8), TesseraGrid and
+  Resources navigation, keyboard reconnect to another port, mouse
+  port-8 reconnect, hub removal and four-port hub hotplug at the other
+  root port, children hotplug and continued input. Nested hub rejected;
+  read-only synthetic USB storage behind the hub was ignored and hash/
+  bytes unchanged. Exact framebuffer comparisons passed throughout.
+  Final clean `check input-check usb-emulator-test emulator-test`
+  passed, including original direct USB, DMA gate and HDMI regressions.
+- Local and Acer images matched. SHA-256 physical input
+  `cb98faa6e18bd2924eb6f47da3e0e6ce19d037431eeb0d6f03c21e71148807b8`
+  (73,728 bytes); USB emulator
+  `ca8bb90a6de8499ece8f8ef815bf5aef45c98a6c0783c5b767042f2aabc752b2`.
+  New input bundle separately staged using previously verified local
+  loader files and matching SHA-256; prior first-light bundle retained.
+  No USB media, imaging process, original internal disk or firmware
+  modified. Low-speed-specific hardware, actual IR reception, physical
+  ICH7 hub behavior, high-speed/EHCI routing and firmware boot through
+  a hub remain unqualified. No Apple binaries in Git.

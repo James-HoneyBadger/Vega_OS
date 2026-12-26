@@ -22,7 +22,7 @@ Do not put either QEMU image on physical media.
 
 ## Input behavior
 
-- A directly attached boot-protocol USB keyboard: arrows select, Enter
+- A boot-protocol USB keyboard (direct or through one supported hub): arrows select, Enter
   opens, Escape returns; Space steps Life, R resets.
 - Boot-protocol USB mouse: relative movement moves launcher selection;
   left button opens, right button returns. No graphical pointer yet.
@@ -36,8 +36,9 @@ Do not put either QEMU image on physical media.
 IR reports have passed host fixtures, **not a receiver hardware test**.
 The real unit's USB topology, receiver descriptor, HID output and
 firmware handoff must still be observed. Full/low-speed devices attached
-directly to UHCI root ports only. No hub, EHCI ownership/routing,
-high-speed, storage, arbitrary HID report-descriptor interpretation,
+directly to UHCI root ports or behind a single supported full-speed hub.
+No nested hubs, EHCI ownership/routing, high-speed devices, storage,
+arbitrary HID report-descriptor interpretation,
 USB audio, or network support. Composite devices with non-HID or
 alternate-setting interfaces are rejected.
 
@@ -57,12 +58,36 @@ alternate-setting interfaces are rejected.
 - Disable bus mastering during setup; mask UHCI interrupts; schedule one
   bounded transaction per controller. Unlink and wait two frames before
   recycling buffers. Disable bus mastering on frame-clock/fatal errors.
-  Only descriptor reads, volatile address assignment, HID-only configuration, boot
-  protocol and interrupt IN. No bulk or mass-storage/SCSI commands.
-- Display counts for controllers, keyboards, mice and IR receivers. A
+  Only descriptor reads, volatile address assignment, hub/HID
+  configuration, bounded standard hub-class port requests, boot protocol
+  and interrupt IN. No bulk or mass-storage/SCSI commands.
+- Display counts for controllers, keyboards, mice, IR receivers and hubs. A
   zero controller count or rejected DMA gate halts. No supported HID
   yields a passive poll for direct attach. USB and IR use the same
   Burrows key model and actual TesseraGrid engine.
+
+## Full-speed hub support
+
+- One hub tier, up to eight downstream ports per root port. Hubs are
+  selected only by a valid hub-class descriptor, one alt-0 interrupt
+  IN interface, full-speed protocol, and bounded hub descriptor. Both
+  full and legacy compact power-control-mask lengths are recognized.
+- Read hub/port status, power ports as declared by the hub, wait for
+  power-good, debounce and reset one port at a time. Root and child
+  addresses are fixed and disjoint (1–2, 3–18 per controller).
+  Failed/unsupported children are disabled before another address-zero
+  operation. The change bitmap handles disconnect and reattach,
+  including port 8 in the second byte.
+- Over-current, local power failure, malformed status or unsafe
+  isolation failure disengages the hub/root port; do not blindly retry.
+  USB storage and nested hubs are not configured, even behind a hub.
+- The driver is active **after** the firmware hands off to Vega. It does
+  not imply Apple's firmware will boot from a USB stick behind a hub.
+  A directly attached recovery stick remains the first-light path.
+  If a powered hub is recognized by the firmware/companion controller,
+  its keyboard, mouse and known IR HID devices can share the port.
+  Physical ICH7, actual hub electrical behavior and the Apple TV's
+  possibly integrated hub topology remain unqualified.
 
 ## Physical boot gate
 
@@ -82,13 +107,17 @@ the test medium and verify the original installation still boots.
 Only after the actual HDMI desktop and firmware contract are observed,
 try **mach_kernel.input** on the disposable medium. Record exact build
 hash, on-screen UHCI/HID counts, keyboard/mouse/remote events and normal
-stock reboot. Test direct external HID attachment one at a time; the
-single service port and possible integrated hub/companion routing are
-still physical blockers. No blind EHCI MMIO or hub enabling.
+stock reboot. Test direct external HID attachment first, then a single
+externally powered USB 1.1-compatible hub and its keyboard/mouse.
+If firmware cannot boot via a hub, first separately qualify direct
+boot and the post-handoff removable-stick/hub swap. The single service
+port and possible integrated hub/companion routing remain physical
+risks. No blind EHCI MMIO or routing changes.
 
 ## Protocol references
 
 - [Intel UHCI Revision 1.1 specification](https://stuff.mit.edu/afs/sipb/contrib/doc/specs/protocol/usb/UHCI11D.PDF)
+- [USB 2.0 specification (hub class and port requests, chapter 11)](https://www.usb.org/document-library/usb-20-specification)
 - [USB HID 1.11 class specification](https://www.usb.org/sites/default/files/hid1_11.pdf)
 - [Linux Apple IR HID driver, protocol reference](https://github.com/torvalds/linux/blob/master/drivers/hid/hid-appleir.c)
 

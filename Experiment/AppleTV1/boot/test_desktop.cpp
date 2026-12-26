@@ -106,6 +106,10 @@ int main(int argc, char** argv) {
         else if (std::strcmp(argv[2], "usb-keyboard") == 0) { status.mice = 0; usb = &status; }
         else if (std::strcmp(argv[2], "usb-empty") == 0) { status.mice = status.keyboards = 0; usb = &status; }
         else if (std::strcmp(argv[2], "usb-mouse") == 0) { status.keyboards = 0; usb = &status; }
+        else if (std::strcmp(argv[2], "usb-hub") == 0) { status.hubs=1; usb=&status; }
+        else if (std::strcmp(argv[2], "usb-hub-keyboard") == 0) { status.hubs=1; status.mice=0; usb=&status; }
+        else if (std::strcmp(argv[2], "usb-hub-mouse") == 0) { status.hubs=1; status.keyboards=0; usb=&status; }
+        else if (std::strcmp(argv[2], "usb-hub-empty") == 0) { status.hubs=1; status.keyboards=status.mice=0; usb=&status; }
         else if (std::strcmp(argv[2], "usb-gate") == 0) { status = {}; usb = &status; }
         else if (std::strcmp(argv[2], "usb-none") == 0) { status = {}; status.dma_safe = true; usb = &status; }
         init(state);

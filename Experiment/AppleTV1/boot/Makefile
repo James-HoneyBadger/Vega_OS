@@ -54,7 +54,7 @@ clean:
 	rm -rf $(BUILD)
 
 # Separate, explicit input research targets. Safe desktop remains unchanged.
-USB_DEPS = $(DEPS) input.hpp uhci.hpp
+USB_DEPS = $(DEPS) input.hpp uhci.hpp hub.hpp
 USB_COMMON = $(COMMON) $(BUILD)/input.o $(BUILD)/boot-usb.o
 .PHONY: input-build input-check
 input-build: $(BUILD)/mach_kernel.input $(BUILD)/mach_kernel.usb-qemu
@@ -78,7 +78,12 @@ $(BUILD)/test_input: test_input.cpp input.cpp input.hpp $(DEPS) | $(BUILD)
 	$(HOST_CXX) -std=c++17 -O2 -Wall -Wextra -Werror test_input.cpp input.cpp -o $@
 input-check: input-build $(BUILD)/test_input
 	$(BUILD)/test_input
+	$(BUILD)/test_hub
 
 .PHONY: usb-emulator-test
 usb-emulator-test: check input-check
 	$(PYTHON) test/qemu_usb.py $(BUILD)/mach_kernel.input $(BUILD)/mach_kernel.usb-qemu $(BUILD)/test_desktop
+
+$(BUILD)/test_hub: test_hub.cpp hub.hpp | $(BUILD)
+	$(HOST_CXX) -std=c++17 -O2 -Wall -Wextra -Werror test_hub.cpp -o $@
+input-check: $(BUILD)/test_hub

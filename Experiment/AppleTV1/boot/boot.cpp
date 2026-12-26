@@ -73,7 +73,7 @@ extern "C" void probe_main(uint32_t address) {
         bool redraw = deluxe::usb::poll(key, status) && deluxe::key(state, key);
         if (redraw || before.controllers != status.controllers ||
             before.keyboards != status.keyboards || before.mice != status.mice ||
-            before.receivers != status.receivers)
+            before.receivers != status.receivers || before.hubs != status.hubs)
             deluxe::render(state, info, pixels, span, false, &status);
         if (!status.controllers) return;
         asm volatile("pause");

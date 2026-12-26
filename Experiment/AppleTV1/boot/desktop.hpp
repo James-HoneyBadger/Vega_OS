@@ -20,6 +20,7 @@ struct State {
 struct InputStatus {
     unsigned controllers{}, keyboards{}, mice{}, receivers{};
     bool dma_safe{};
+    unsigned hubs{};
 };
 
 void init(State& state);

@@ -198,11 +198,12 @@ bool render(const State& state, const atv_boot_info& boot,
         if (!usb->dma_safe) s.text(16, 335, "USB DMA GATE REJECTED - SAFE HALT", paper, 1);
         else if (!usb->controllers) s.text(16, 335, "NO SUPPORTED UHCI - SAFE HALT", paper, 1);
         else {
-            char c[] = "UHCI: 0  KBD: 0  MOUSE: 0  IR: 0";
+            char c[] = "UHCI: 0  KBD: 0  MOUSE: 0  IR: 0  HUB: 0";
             c[6] = char('0' + low(int(usb->controllers), 9));
             c[14] = char('0' + low(int(usb->keyboards), 9));
             c[24] = char('0' + low(int(usb->mice), 9));
             c[31] = char('0' + low(int(usb->receivers), 9));
+            c[39] = char('0' + low(int(usb->hubs), 9));
             s.text(16, 335, c, paper, 1);
         }
     } else s.text(16, 335, emulator_input ? "QEMU: ARROWS / ENTER / ESC" :

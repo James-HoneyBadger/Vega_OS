@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "uhci.hpp"
+#include "hub.hpp"
 
 namespace deluxe::usb {
 namespace {
@@ -28,13 +29,25 @@ struct Device {
     uint32_t due{};
     bool connected{}, low{};
 };
+struct Hub {
+    hub::Endpoint ep{};
+    hub::Descriptor desc{};
+    uint8_t toggle{};
+    uint32_t due{};
+    bool active{};
+};
+struct Root {
+    Device device{};
+    Hub hub{};
+    Device children[hub::max_ports]{};
+};
 struct Controller {
     uint32_t pci{};
     uint16_t io{};
     uint16_t frame{};
     uint32_t ms{};
     bool active{};
-    Device ports[2]{};
+    Root ports[2]{};
 };
 __attribute__((section(".data.usb"))) Controller hosts[MAX] = {};
 unsigned count __attribute__((section(".data.usb"))) = 0;
@@ -79,7 +92,7 @@ void disable(Controller& c) {
     stop(c);
     writepci16(c.pci, 4, uint16_t(readpci(c.pci, 4)) & ~4u);
     c.active = false;
-    for (auto& d : c.ports) d.hid = {};
+    for (auto& root : c.ports) root = {};
 }
 
 bool dma_valid(const atv_boot_info& info, uint32_t args) {
@@ -208,62 +221,241 @@ int control(unsigned h, Device& dev, uint8_t type, uint8_t request,
                nullptr, 0, 50) != 0) return -1;
     return int(done);
 }
-bool enumerate(unsigned h, unsigned p) {
-    auto& c = hosts[h]; auto& d = c.ports[p];
-    unsigned port = port_reg(c, p);
-    d = {};
-    d.connected = (in16(port) & 1) != 0;
-    if (!d.connected) return false;
-    out16(port, 0x0200); // reset, keep disabled
-    if (!wait(c, 50)) return false;
-    out16(port, 0);
-    if (!wait(c, 10)) return false;
-    out16(port, 0x000E); // clear connect/enable change and enable
-    if (!wait(c, 10) || (in16(port) & 5) != 5) return false;
-    d.low = (in16(port) & 0x100) != 0;
-    d.ep0 = 8;
+// The caller has reset exactly one port and guarantees other address-zero
+// devices are isolated. Unconfigured or failed devices are disabled by the
+// caller before the next reset, even if SET_ADDRESS itself failed.
+bool enumerate_device(unsigned h, Device& d, uint8_t address, Hub* parent_hub) {
+    auto& c = hosts[h];
     uint8_t desc[512];
-    if (control(h, d, 0x80, 6, 0x0100, 0, desc, 8) != 8 ||
+    if (!address || control(h, d, 0x80, 6, 0x0100, 0, desc, 8) != 8 ||
         desc[0] != 18 || desc[1] != 1) return false;
     unsigned max = desc[7];
     if (max != 8 && (d.low || (max != 16 && max != 32 && max != 64))) return false;
     d.ep0 = uint8_t(max);
-    if (control(h, d, 0, 5, uint16_t(p + 1), 0, nullptr, 0) != 0 ||
+    if (control(h, d, 0, 5, address, 0, nullptr, 0) != 0 ||
         !wait(c, 4)) return false;
-    d.address = uint8_t(p + 1);
+    d.address = address;
     if (control(h, d, 0x80, 6, 0x0100, 0, desc, 18) != 18 ||
         desc[0] != 18 || desc[1] != 1 || !desc[17]) return false;
-    uint16_t vendor = uint16_t(desc[8] | unsigned(desc[9]) << 8);
-    uint16_t product = uint16_t(desc[10] | unsigned(desc[11]) << 8);
-    // Device class other than interface-defined or HID is never configured.
-    if (desc[4] != 0 && desc[4] != 3) return false;
+    uint16_t vendor = hub::le16(desc+8), product = hub::le16(desc+10);
+    bool is_hub = desc[4] == 9;
+    // Only full-speed, single-tier external hubs and boot HID / Apple IR.
+    if (is_hub) {
+        if (!parent_hub || d.low || desc[5] || desc[6]) return false;
+    } else if (desc[4] != 0 && desc[4] != 3) return false;
     if (control(h, d, 0x80, 6, 0x0200, 0, desc, 9) != 9 ||
         desc[0] != 9 || desc[1] != 2) return false;
-    unsigned total = desc[2] | unsigned(desc[3]) << 8;
+    unsigned total = hub::le16(desc+2);
     if (total < 9 || total > sizeof desc ||
         control(h, d, 0x80, 6, 0x0200, 0, desc, uint16_t(total)) != int(total)) return false;
+    if (is_hub) {
+        hub::Endpoint ep;
+        if (!hub::select(desc, total, ep) ||
+            control(h, d, 0, 9, ep.config, 0, nullptr, 0) != 0) return false;
+        int n = control(h, d, 0xA0, 6, 0x2900, 0, desc, 64);
+        hub::Descriptor info;
+        if (n < 0 || !hub::descriptor(desc, unsigned(n), info) ||
+            ep.packet < hub::bitmap_bytes(info.ports)) return false;
+        parent_hub->ep = ep;
+        parent_hub->desc = info;
+        return true;
+    }
     input::Device hid;
     if (!input::select_hid(desc, total, vendor, product, d.low, hid)) return false;
     if (control(h, d, 0, 9, hid.config, 0, nullptr, 0) != 0) return false;
     if (hid.kind != Kind::infrared &&
         control(h, d, 0x21, 0x0B, 0, hid.interface, nullptr, 0) != 0) return false;
-    // No SET_REPORT, vendor requests, device pairing or disk commands.
     d.hid = hid;
     d.toggle = 0;
     d.due = now(c);
     return true;
 }
 
+bool hub_feature(unsigned h, Root& root, unsigned port, unsigned feature, bool set) {
+    if (!port || port > root.hub.desc.ports) return false;
+    return control(h, root.device, 0x23, set ? 3 : 1, uint16_t(feature),
+                   uint16_t(port), nullptr, 0) == 0;
+}
+bool hub_port_status(unsigned h, Root& root, unsigned port, hub::PortStatus& s) {
+    uint8_t data[4];
+    return port && port <= root.hub.desc.ports &&
+        control(h, root.device, 0xA3, 0, 0, uint16_t(port), data, 4) == 4 &&
+        hub::status(data, 4, s);
+}
+bool clear_changes(unsigned h, Root& root, unsigned port, uint16_t changes) {
+    for (unsigned bit = 0; bit < 5; ++bit)
+        if ((changes & (1u << bit)) && !hub_feature(h, root, port, 16+bit, false))
+            return false;
+    return true;
+}
+bool hub_healthy(unsigned h, Root& root) {
+    uint8_t data[4];
+    // Local power loss or over-current (including a latched change) is
+    // a reason to disengage the entire hub, never power-cycle it blindly.
+    return control(h, root.device, 0xA0, 0, 0, 0, data, 4) == 4 &&
+           !(hub::le16(data) & 3) && !(hub::le16(data+2) & 3);
+}
+bool pause_ms(Controller& c, unsigned ms) {
+    while (ms) {
+        unsigned slice = ms > 20 ? 20 : ms;
+        if (!wait(c, slice)) return false;
+        ms -= slice;
+    }
+    return true;
+}
+bool isolate_child(unsigned h, Root& root, unsigned p) {
+    // Clear PORT_ENABLE, not PORT_POWER: unsupported devices stay
+    // electrically isolated from USB traffic until a physical reconnect.
+    root.children[p-1] = {};
+    return hub_feature(h, root, p, hub::port_enable, false);
+}
+
+// Called on initial scan or a new connection. False means the hub can no
+// longer be trusted to isolate address-zero traffic; the root is disabled.
+bool attach_child(unsigned h, unsigned r, unsigned p, hub::PortStatus s) {
+    auto& c = hosts[h]; auto& root = c.ports[r];
+    auto& d = root.children[p-1];
+    d = {};
+    if (hub::unsafe(s) || !clear_changes(h, root, p, s.change)) return false;
+    if (!(s.status & hub::connected)) return true;
+    if (!hub::usable(s)) return isolate_child(h, root, p);
+    if ((s.status & hub::enabled) &&
+        !hub_feature(h, root, p, hub::port_enable, false)) return false;
+    // Debounce in bounded slices, then check position, power and speed again.
+    if (!pause_ms(c, 100) || !hub_port_status(h, root, p, s) || hub::unsafe(s))
+        return false;
+    if (s.change & 1) return isolate_child(h, root, p); // leave change pending
+    if (!hub::usable(s) || (s.status & hub::resetting))
+        return isolate_child(h, root, p);
+    if (!hub_feature(h, root, p, hub::port_reset, true) || !pause_ms(c, 50))
+        return false;
+    for (unsigned n = 0; n < 5; ++n) {
+        if (!hub_port_status(h, root, p, s) || hub::unsafe(s)) return false;
+        if (!(s.status & hub::resetting)) break;
+        if (!pause_ms(c, 10)) return false;
+    }
+    if (s.change & 1) return isolate_child(h, root, p);
+    if (!clear_changes(h, root, p, s.change)) return false;
+    if (!hub::usable(s) || !(s.status & hub::enabled) ||
+        (s.status & hub::resetting)) return isolate_child(h, root, p);
+    d.connected = true;
+    d.low = (s.status & hub::low_speed) != 0;
+    if (!enumerate_device(h, d, hub::child_address(r,p), nullptr))
+        return isolate_child(h, root, p);
+    return true;
+}
+bool setup_hub(unsigned h, unsigned r) {
+    auto& c = hosts[h]; auto& root = c.ports[r];
+    auto& u = root.hub;
+    if (!hub_healthy(h, root)) return false;
+    for (unsigned p = 1; p <= u.desc.ports; ++p)
+        if (u.desc.power_mode != 2 && !hub_feature(h, root, p, hub::port_power, true))
+            return false;
+    if (!pause_ms(c, u.desc.delay_ms > 20 ? u.desc.delay_ms : 20)) return false;
+    // Quiesce every downstream port before resetting any individual child.
+    // This prevents collisions if the previous loader left ports enabled.
+    for (unsigned p = 1; p <= u.desc.ports; ++p) {
+        hub::PortStatus s;
+        if (!hub_port_status(h, root, p, s) || hub::unsafe(s)) return false;
+        if ((s.status & hub::enabled) && !isolate_child(h, root, p)) return false;
+    }
+    for (unsigned p = 1; p <= u.desc.ports; ++p) {
+        hub::PortStatus s;
+        if (!hub_port_status(h, root, p, s) || !attach_child(h, r, p, s)) return false;
+    }
+    u.active = true;
+    u.due = now(c);
+    return true;
+}
+void isolate_root(Controller& c, unsigned p) {
+    if (c.active) out16(port_reg(c,p), 0x000A);
+    c.ports[p] = {};
+    c.ports[p].device.connected = c.active && (in16(port_reg(c,p)) & 1u);
+}
+bool enumerate(unsigned h, unsigned p) {
+    auto& c = hosts[h]; auto& root = c.ports[p];
+    unsigned port = port_reg(c,p);
+    root = {};
+    auto& d = root.device;
+    d.connected = (in16(port) & 1) != 0;
+    if (!d.connected) return false;
+    out16(port, 0x0200); // reset, keep disabled
+    if (!wait(c, 50)) { isolate_root(c,p); return false; }
+    out16(port, 0);
+    if (!wait(c, 10)) { isolate_root(c,p); return false; }
+    out16(port, 0x000E);
+    if (!wait(c, 10) || (in16(port)&5) != 5) { isolate_root(c,p); return false; }
+    d.low = (in16(port) & 0x100) != 0;
+    if (!enumerate_device(h, d, uint8_t(p+1), &root.hub) ||
+        (root.hub.desc.ports && !setup_hub(h,p))) {
+        isolate_root(c,p);
+        return false;
+    }
+    return true;
+}
+
+bool poll_hub(unsigned h, unsigned r) {
+    auto& c = hosts[h]; auto& root = c.ports[r]; auto& u = root.hub;
+    if (int32_t(now(c) - u.due) < 0) return true;
+    uint8_t data[64];
+    int got = packet(h, root.device, IN, root.device.address, u.ep.number,
+                     u.toggle, data, u.ep.packet, 2);
+    u.due = now(c) + u.ep.interval;
+    if (got == -2) return true; // NAK: no topology change
+    if (got < 0) return false;
+    u.toggle ^= 1;
+    uint16_t changed;
+    if (!hub::bitmap(data, unsigned(got), u.desc.ports, changed)) return false;
+    if ((changed & 1) && !hub_healthy(h, root)) return false;
+    for (unsigned p = 1; p <= u.desc.ports; ++p) {
+        if (!(changed & (1u << p))) continue;
+        hub::PortStatus s;
+        if (!hub_port_status(h, root, p, s) || hub::unsafe(s)) return false;
+        auto& d = root.children[p-1];
+        if (s.change & 1) {
+            if (!attach_child(h,r,p,s)) return false;
+        } else {
+            // Loss of enable is an error, not a license to reset repeatedly.
+            if (!clear_changes(h,root,p,s.change)) return false;
+            if (d.connected && (!hub::usable(s) || !(s.status & hub::enabled)) &&
+                !isolate_child(h,root,p)) return false;
+        }
+    }
+    return true;
+}
+
+bool poll_device(unsigned h, Device& d, Key& event) {
+    auto& c = hosts[h];
+    if (!c.active || d.hid.kind == Kind::none || int32_t(now(c) - d.due) < 0)
+        return false;
+    uint8_t data[64];
+    int got = packet(h,d,IN,d.address,d.hid.endpoint,d.toggle,data,d.hid.packet,2);
+    d.due = now(c) + d.hid.interval;
+    if (got >= 0) {
+        d.toggle ^= 1;
+        return input::report(d.hid.kind,d.reports,data,size_t(got),now(c),event);
+    }
+    if (got == -1) d.hid = {}; // STALL/error: reconnect to retry
+    return false;
+}
+
 void status_update(Status& status) {
-    status.controllers = status.keyboards = status.mice = status.receivers = 0;
+    status.controllers = status.keyboards = status.mice = status.receivers = status.hubs = 0;
+    auto add = [&status](const Device& d) {
+        switch (d.hid.kind) {
+        case Kind::keyboard: ++status.keyboards; break;
+        case Kind::mouse: ++status.mice; break;
+        case Kind::infrared: ++status.receivers; break;
+        default: break;
+        }
+    };
     for (unsigned h = 0; h < count; ++h) if (hosts[h].active) {
         ++status.controllers;
-        for (auto& d : hosts[h].ports) {
-            switch (d.hid.kind) {
-            case Kind::keyboard: ++status.keyboards; break;
-            case Kind::mouse: ++status.mice; break;
-            case Kind::infrared: ++status.receivers; break;
-            default: break;
+        for (auto& root : hosts[h].ports) {
+            add(root.device);
+            if (root.hub.active) {
+                ++status.hubs;
+                for (unsigned p = 0; p < root.hub.desc.ports; ++p) add(root.children[p]);
             }
         }
     }
@@ -292,9 +484,11 @@ bool start(const atv_boot_info& info, uint32_t args, Status& status) {
             (readpci(pci, 8) >> 8) == 0x0C0300u && enable(count, pci)) ++count;
     }
 #endif
-    for (unsigned h = 0; h < count; ++h)
-        for (unsigned p = 0; p < 2 && hosts[h].active; ++p)
-            enumerate(h, p);
+    for (unsigned h = 0; h < count; ++h) {
+        if (!hosts[h].active) continue;
+        for (unsigned p = 0; p < 2; ++p) out16(port_reg(hosts[h],p), 0x000A);
+        for (unsigned p = 0; p < 2 && hosts[h].active; ++p) enumerate(h,p);
+    }
     status_update(status);
     return status.controllers != 0;
 }
@@ -306,23 +500,19 @@ bool poll(Key& event, Status& status) {
         if (!c.active) continue;
         if (in16(c.io + STS) & (HALTED | 0x18)) { disable(c); continue; }
         for (unsigned p = 0; p < 2 && c.active; ++p) {
-            auto& d = c.ports[p];
+            auto& root = c.ports[p];
             uint16_t port = in16(port_reg(c,p));
             bool connected = (port & 1u) != 0;
-            if ((port & 2u) || connected != d.connected) {
+            if ((port & 2u) || connected != root.device.connected) {
                 if (connected) enumerate(h,p);
-                else { out16(port_reg(c,p), 0x000A); d = {}; }
+                else isolate_root(c,p);
                 continue;
             }
-            if (found || d.hid.kind == Kind::none ||
-                int32_t(now(c) - d.due) < 0) continue;
-            uint8_t data[64];
-            int got = packet(h,d,IN,d.address,d.hid.endpoint,d.toggle,data,d.hid.packet,2);
-            d.due = now(c) + d.hid.interval;
-            if (got >= 0) {
-                d.toggle ^= 1;
-                found = input::report(d.hid.kind,d.reports,data,size_t(got),now(c),event);
-            } else if (got == -1) d.hid = {}; // fail closed on STALL/error; reconnect to retry
+            if (root.hub.active) {
+                if (!poll_hub(h,p)) { isolate_root(c,p); continue; }
+                for (unsigned child = 0; child < root.hub.desc.ports && !found; ++child)
+                    found = poll_device(h,root.children[child],event);
+            } else if (!found) found = poll_device(h,root.device,event);
         }
     }
     status_update(status);
