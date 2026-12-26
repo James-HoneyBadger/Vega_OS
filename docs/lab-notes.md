@@ -278,3 +278,33 @@ is ready for a hobby release on Vega; VNC/alternate video remain
 experimental, no-SD and combined RAM stress are not claimed passed.
 No tag or public release created. Exact artifacts and logs retained
 privately on Mac Studio.
+
+## Apple TV 1 SuperDeluxe — 2026-12-26
+
+- Separate personal-repository branch, based on Vega/OS main at 933ae3d.
+  Reused the Mellivora Apple TV entry and framebuffer ABI and the existing
+  Vega Burrows roster and MIT TesseraGrid engine.
+- GCC/G++ 14.2.0 / GNU ld 2.44 (local and Acer): clean freestanding builds,
+  28,672 bytes per static i386 Mach-O, no unresolved symbols or relocations.
+  Physical target has no port I/O instructions; QEMU variant isolates PC
+  keyboard polling. SHA-256 physical:
+  `7d5f413492fc50796d8005ab2257d37b4dd8e0f1c9708ebf85b986b5e655898a`;
+  emulator:
+  `7680f5f45e78d7c4ac800e33cb8f2b795e9f04b5e7adfa213c4f8bca2fec2b0b`.
+- RAM-backed desktop and application tests passed at 640x480, 1280x720
+  and 1920x1080; invalid dimensions, pitch, alignment and capacity rejected;
+  buffer guards/padding preserved. ASan+UBSan passed (leak detection off).
+  Four Mach-O format/rejection/determinism tests passed.
+- Acer QEMU 10.0.13 (diskless TCG, synthetic boot arguments): exact complete
+  framebuffer readback at 640x480 and 1280x720 in physical-target safe-halt
+  mode. Emulator keyboard: launch TesseraGrid, step/reset Life, return to
+  desktop, navigate and open Resources, return to launcher; every expected
+  frame matched exactly, including row padding. 720p raw framebuffer hash:
+  `d576328e727c1d6cedb0c24a4d78d89804cd89b62c1aef217db807b84141585f`.
+  The PNG is a conversion of byte-identical readback/reference pixels,
+  not a photograph of Apple TV hardware.
+- Existing root `make test` passed on Acer, including PILOT conformance,
+  TesseraGrid, shell, protocol, memory, Reversi, Burrows and remote tests.
+  ESP-IDF toolchain not installed on Acer; standard firmware not rebuilt.
+- No physical Apple TV boot, USB/IR driver, GPU mode setting, storage or
+  network qualification. Original disk and standard firmware untouched.

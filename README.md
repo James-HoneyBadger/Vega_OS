@@ -1,5 +1,13 @@
 # Vega/OS
 
+## Experimental branch — Vega/OS SuperDeluxe for Apple TV 1
+
+[Apple TV native desktop research, build instructions and qualification](Experiment/AppleTV1/README.md).
+
+![720p SuperDeluxe framebuffer captured from synthetic QEMU boot](Experiment/AppleTV1/desktop-720.png)
+
+The original ESP32 Vega/OS firmware and release information below remain unchanged.
+
 <!-- hbu-portfolio-badges -->
 [![Firmware](https://github.com/James-HoneyBadger/Vega_OS/actions/workflows/firmware.yml/badge.svg?branch=main)](https://github.com/James-HoneyBadger/Vega_OS/actions/workflows/firmware.yml) [![Release](https://img.shields.io/github/v/release/James-HoneyBadger/Vega_OS?include_prereleases)](https://github.com/James-HoneyBadger/Vega_OS/releases) [![License](https://img.shields.io/github/license/James-HoneyBadger/Vega_OS)](https://github.com/James-HoneyBadger/Vega_OS/blob/main/LICENSE)
 <!-- /hbu-portfolio-badges -->
