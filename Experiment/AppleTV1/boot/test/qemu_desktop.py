@@ -15,12 +15,12 @@ HERE = Path(__file__).resolve().parent
 FB = 0x10000000
 
 
-def firmware(work, macho, width, height):
+def firmware(work, macho, width, height, owned=True):
     if (not 4096 <= len(macho) < 1024 * 1024 or len(macho) % 4096 or
             macho[:4] != b"\xce\xfa\xed\xfe"):
         raise ValueError("expected small page-aligned static Mach-O")
     end = 0x100000 + len(macho)
-    ranges = [(0, 0, 0x100000), (2, 0x100000, end), (7, end, 0x0C000000),
+    ranges = [(0, 0, 0x100000), (2 if owned else 7, 0x100000, end), (7, end, 0x0C000000),
               (0, 0x0C000000, 0x10000000)]
     efi_map = b"".join(struct.pack("<IIQQQQQ", typ, 0, lo, 0,
                                   (hi - lo) // 4096, 0, 0)

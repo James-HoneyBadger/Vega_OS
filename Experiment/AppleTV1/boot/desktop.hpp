@@ -7,7 +7,7 @@ extern "C" {
 #include "../../../apps/tesseragrid/engine.h"
 
 namespace deluxe {
-enum class Key { up, down, left, right, enter, escape, step, reset };
+enum class Key { up, down, left, right, enter, escape, step, reset, play };
 enum class Page { desktop, tessera, resources };
 
 struct State {
@@ -17,9 +17,15 @@ struct State {
     bool pending = false;
 };
 
+struct InputStatus {
+    unsigned controllers{}, keyboards{}, mice{}, receivers{};
+    bool dma_safe{};
+};
+
 void init(State& state);
 bool key(State& state, Key key);
 // Framebuffer capacity includes pitch; unsupported resolutions fail closed.
 bool render(const State& state, const atv_boot_info& boot,
-            volatile uint32_t* pixels, size_t capacity, bool emulator_input);
+            volatile uint32_t* pixels, size_t capacity, bool emulator_input,
+            const InputStatus* usb = nullptr);
 }

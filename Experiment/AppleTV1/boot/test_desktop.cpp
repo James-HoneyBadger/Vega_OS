@@ -12,12 +12,12 @@ static atv_boot_info boot(unsigned w, unsigned h) {
 }
 
 static void frame(const deluxe::State& state, unsigned w, unsigned h,
-                  const char* path, bool emulator) {
+                  const char* path, bool emulator, const deluxe::InputStatus* usb = nullptr) {
     auto info = boot(w, h);
     const size_t pitch = w + 32, n = pitch * h;
     constexpr uint32_t guard = 0xA5A5A5A5;
     std::vector<uint32_t> p(n + 2, guard);
-    assert(deluxe::render(state, info, p.data() + 1, n * 4, emulator));
+    assert(deluxe::render(state, info, p.data() + 1, n * 4, emulator, usb));
     assert(p.front() == guard && p.back() == guard);
     unsigned changed = 0;
     for (unsigned y = 0; y < h; ++y) {
@@ -100,6 +100,14 @@ int main(int argc, char** argv) {
         unsigned w = std::strcmp(argv[1], "720") == 0 ? 1280 : 640;
         unsigned h = w == 1280 ? 720 : 480;
         bool emulator = std::strcmp(argv[2], "qemu") == 0;
+        deluxe::InputStatus status{1,1,1,0,true};
+        const deluxe::InputStatus* usb = nullptr;
+        if (std::strcmp(argv[2], "usb") == 0) usb = &status;
+        else if (std::strcmp(argv[2], "usb-keyboard") == 0) { status.mice = 0; usb = &status; }
+        else if (std::strcmp(argv[2], "usb-empty") == 0) { status.mice = status.keyboards = 0; usb = &status; }
+        else if (std::strcmp(argv[2], "usb-mouse") == 0) { status.keyboards = 0; usb = &status; }
+        else if (std::strcmp(argv[2], "usb-gate") == 0) { status = {}; usb = &status; }
+        else if (std::strcmp(argv[2], "usb-none") == 0) { status = {}; status.dma_safe = true; usb = &status; }
         init(state);
         if (std::strcmp(argv[3], "tessera") == 0) key(state, Key::enter);
         else if (std::strcmp(argv[3], "step") == 0) {
@@ -108,8 +116,9 @@ int main(int argc, char** argv) {
             key(state, Key::right); key(state, Key::down); key(state, Key::enter);
         } else if (std::strcmp(argv[3], "selected3") == 0) {
             key(state, Key::right); key(state, Key::down);
-        } else assert(std::strcmp(argv[3], "desktop") == 0);
-        frame(state, w, h, argv[4], emulator);
+        } else if (std::strcmp(argv[3], "selected1") == 0) key(state, Key::right);
+        else assert(std::strcmp(argv[3], "desktop") == 0);
+        frame(state, w, h, argv[4], emulator, usb);
     } else assert(argc == 1);
     std::puts("PASS: desktop, framebuffer guards/pitch, app navigation, resources, Life step/reset");
 }

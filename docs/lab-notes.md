@@ -308,3 +308,33 @@ privately on Mac Studio.
   ESP-IDF toolchain not installed on Acer; standard firmware not rebuilt.
 - No physical Apple TV boot, USB/IR driver, GPU mode setting, storage or
   network qualification. Original disk and standard firmware untouched.
+
+## Apple TV 1 input research — 2026-12-26
+
+- Added a gated ICH7-only physical-target UHCI driver and separately
+  compiled PIIX3/PIIX4 emulator variant. The HDMI-only default remains
+  free of port I/O. No storage driver, EHCI ownership changes or hub
+  support. Added portable HID descriptor, boot keyboard/mouse and
+  Apple five-byte IR decoding, including repeat/ID handling.
+- Local and Acer GCC/G++ 14.2.0, ld 2.44: clean `check input-check`;
+  host parser/report tests and ASan/UBSan passed (leak detection off).
+  Both native input ELF/Mach-O images are file-backed, without unresolved
+  symbols or relocations, 73,728 bytes.
+- Acer QEMU 10.0.13 TCG: exact framebuffer comparisons for a mismatched
+  controller and a rejected non-loader-owned DMA range; USB keyboard
+  and mouse enumeration, actual USB input to TesseraGrid and Resources,
+  keyboard unplug/reconnect, and read-only synthetic USB mass storage
+  ignored with sentinel bytes unchanged. No physical disk passthrough.
+  Original 480p/720p safe-halt and PC keyboard emulator tests reran green.
+- SHA-256: first-light `1df506f43013d1f7b1ddbd00db68d838a9b6681eefdc43039f1600ae8644e304`;
+  physical input `798d95d24da75eb39a912cee3ee1958216da5b00a9dea97bf52052f6a5c67ed0`;
+  USB QEMU `7342e638b22ff50aee856117f761808aa0983135d4775967b5d792f8bf3a304a`.
+  Local/remote build hashes matched.
+- Read-only examination of a copy of the owner's rescue partition
+  confirmed a local compatible-format universal EFI loader, HFS+ recovery
+  filesystem, boot plist and dummy extension. Separate first-light and
+  input file bundles staged locally with matching hashes; no proprietary
+  files committed. Rescue source, imaging process, USB devices and
+  Apple TV internal disk unchanged. Internal installation backup still
+  unverified. Real Apple TV boot, actual USB/IR reception and controller
+  routing await physical qualification.

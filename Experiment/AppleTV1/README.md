@@ -14,9 +14,11 @@ under Apple TV OS, or a complete port of Vega's existing drivers.
 - Interactive launcher, read-only Resources page and TesseraGrid (step/reset)
   in a separate emulator-only keyboard build. Other applications are marked
   pending rather than pretending to work.
-- Physical-target build draws the desktop and halts. USB keyboard/mouse and
-  Apple IR input are not implemented. No GPU mode setting, RAM allocator,
-  ATA/USB disk access, network or firmware calls.
+- The default physical-target build draws the desktop and halts. A distinct
+  experimental input build adds narrowly gated UHCI boot-HID and Apple IR
+  report handling. See [input bring-up](INPUT.md) for test scope and limits.
+  No GPU mode setting, general RAM allocator, ATA/USB disk driver, network
+  or firmware calls.
 
 ## Build
 
@@ -34,6 +36,9 @@ uses legacy PC PS/2 input exclusively for synthetic QEMU testing. Never
 put the QEMU variant on Apple TV media. Neither file is an installer,
 generic EFI application, or BIOS boot sector. No proprietary Apple
 software is included.
+
+The optional input builds and their separate QEMU USB HID tests are
+[documented here](INPUT.md).
 
 The QEMU harness places the Mach-O and synthetic EAX boot arguments in
 guest RAM, boots without storage/network, compares the guest framebuffer
@@ -54,7 +59,8 @@ boot.efi and recovery media arrangement before asking for boot approval.
 ## SuperDeluxe roadmap
 
 1. Confirm 720p/480p HDMI on the actual unit and record first light.
-2. USB keyboard/mouse and IR remote events, then actual interactive Burrows.
+2. Qualify the experimental USB/IR build on the actual unit; qualify
+   EHCI routing and hubs separately if needed.
 3. Reuse Vega's portable application logic: HB PILOT, HB BASIC, TesseraGrid,
    Paint, Reversi, shell and file manager. Implement a larger desktop
    windowing model rather than assuming ESP32 peripherals carry over.

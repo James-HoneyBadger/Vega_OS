@@ -146,7 +146,7 @@ bool key(State& state, Key k) {
     if (state.page != Page::desktop) {
         if (k == Key::escape) { state.page = Page::desktop; return true; }
         if (state.page == Page::tessera) {
-            if (k == Key::step) { tg_step(&state.grid); return true; }
+            if (k == Key::step || k == Key::play) { tg_step(&state.grid); return true; }
             if (k == Key::reset) { seed(state.grid); return true; }
         }
         return false;
@@ -159,6 +159,7 @@ bool key(State& state, Key k) {
     case Key::down: state.selected = (old + 2) % count; break;
     case Key::left: state.selected = old ^ 1u; break;
     case Key::right: state.selected = old ^ 1u; break;
+    case Key::play:
     case Key::enter:
         if (old == 0) state.page = Page::tessera;
         else if (old == 3) state.page = Page::resources;
@@ -170,7 +171,7 @@ bool key(State& state, Key k) {
 }
 
 bool render(const State& state, const atv_boot_info& boot,
-            volatile uint32_t* pixels, size_t capacity, bool emulator_input) {
+            volatile uint32_t* pixels, size_t capacity, bool emulator_input, const InputStatus* usb) {
     uint32_t bytes;
     const auto& v = boot.video;
     if (!pixels || (uintptr_t(pixels) & 3u) ||
@@ -193,7 +194,18 @@ bool render(const State& state, const atv_boot_info& boot,
     else if (state.page == Page::resources) resources(s, boot);
     else desktop(s, state);
     s.fill(0, 329, W, 31, green);
-    s.text(16, 335, emulator_input ? "QEMU: ARROWS / ENTER / ESC" :
+    if (usb) {
+        if (!usb->dma_safe) s.text(16, 335, "USB DMA GATE REJECTED - SAFE HALT", paper, 1);
+        else if (!usb->controllers) s.text(16, 335, "NO SUPPORTED UHCI - SAFE HALT", paper, 1);
+        else {
+            char c[] = "UHCI: 0  KBD: 0  MOUSE: 0  IR: 0";
+            c[6] = char('0' + low(int(usb->controllers), 9));
+            c[14] = char('0' + low(int(usb->keyboards), 9));
+            c[24] = char('0' + low(int(usb->mice), 9));
+            c[31] = char('0' + low(int(usb->receivers), 9));
+            s.text(16, 335, c, paper, 1);
+        }
+    } else s.text(16, 335, emulator_input ? "QEMU: ARROWS / ENTER / ESC" :
            "USB AND IR INPUT PENDING - SAFE HALT", paper, 1);
     s.text(16, 347, "JAMES TEMPLE - GPLV3 - NO WARRANTY", paper, 1);
     return true;

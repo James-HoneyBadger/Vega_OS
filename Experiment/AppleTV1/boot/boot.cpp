@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "desktop.hpp"
+#ifdef VEGA_USB_INPUT
+#include "uhci.hpp"
+#endif
 
 #ifdef VEGA_QEMU_KEYS
 // Emulator only: a PC's i8042, not the Apple TV's USB controller.
@@ -56,6 +59,23 @@ extern "C" void probe_main(uint32_t address) {
         deluxe::Key key;
         if (poll_key(key, extended) && deluxe::key(state, key))
             deluxe::render(state, info, pixels, span, true);
+        asm volatile("pause");
+    }
+#elif defined(VEGA_USB_INPUT)
+    deluxe::usb::Status status;
+    if (!deluxe::render(state, info, pixels, span, false)) return;
+    bool ready = deluxe::usb::start(info, address, status);
+    deluxe::render(state, info, pixels, span, false, &status);
+    if (!ready) return;
+    for (;;) {
+        deluxe::Key key;
+        auto before = status;
+        bool redraw = deluxe::usb::poll(key, status) && deluxe::key(state, key);
+        if (redraw || before.controllers != status.controllers ||
+            before.keyboards != status.keyboards || before.mice != status.mice ||
+            before.receivers != status.receivers)
+            deluxe::render(state, info, pixels, span, false, &status);
+        if (!status.controllers) return;
         asm volatile("pause");
     }
 #else

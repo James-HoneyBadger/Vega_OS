@@ -52,3 +52,33 @@ emulator-test: check
 	$(PYTHON) test/qemu_desktop.py $(BUILD)/mach_kernel $(BUILD)/mach_kernel.qemu $(BUILD)/test_desktop
 clean:
 	rm -rf $(BUILD)
+
+# Separate, explicit input research targets. Safe desktop remains unchanged.
+USB_DEPS = $(DEPS) input.hpp uhci.hpp
+USB_COMMON = $(COMMON) $(BUILD)/input.o $(BUILD)/boot-usb.o
+.PHONY: input-build input-check
+input-build: $(BUILD)/mach_kernel.input $(BUILD)/mach_kernel.usb-qemu
+$(BUILD)/input.o: input.cpp $(USB_DEPS) | $(BUILD)
+	$(CXX) $(FLAGS) $(CPPFLAGS_ATV) -c $< -o $@
+$(BUILD)/uhci.o: uhci.cpp $(USB_DEPS) | $(BUILD)
+	$(CXX) $(FLAGS) $(CPPFLAGS_ATV) -c $< -o $@
+$(BUILD)/uhci-qemu.o: uhci.cpp $(USB_DEPS) | $(BUILD)
+	$(CXX) $(FLAGS) $(CPPFLAGS_ATV) -DVEGA_USB_QEMU -c $< -o $@
+$(BUILD)/boot-usb.o: boot.cpp $(USB_DEPS) | $(BUILD)
+	$(CXX) $(FLAGS) $(CPPFLAGS_ATV) -DVEGA_USB_INPUT -c $< -o $@
+$(BUILD)/input.elf: $(USB_COMMON) $(BUILD)/uhci.o probe.ld
+	$(LD) -m elf_i386 --build-id=none -T probe.ld -o $@ $(USB_COMMON) $(BUILD)/uhci.o
+$(BUILD)/usb-qemu.elf: $(USB_COMMON) $(BUILD)/uhci-qemu.o probe.ld
+	$(LD) -m elf_i386 --build-id=none -T probe.ld -o $@ $(USB_COMMON) $(BUILD)/uhci-qemu.o
+$(BUILD)/mach_kernel.input: $(BUILD)/input.elf pack_macho.py
+	$(PYTHON) pack_macho.py $< $@
+$(BUILD)/mach_kernel.usb-qemu: $(BUILD)/usb-qemu.elf pack_macho.py
+	$(PYTHON) pack_macho.py $< $@
+$(BUILD)/test_input: test_input.cpp input.cpp input.hpp $(DEPS) | $(BUILD)
+	$(HOST_CXX) -std=c++17 -O2 -Wall -Wextra -Werror test_input.cpp input.cpp -o $@
+input-check: input-build $(BUILD)/test_input
+	$(BUILD)/test_input
+
+.PHONY: usb-emulator-test
+usb-emulator-test: check input-check
+	$(PYTHON) test/qemu_usb.py $(BUILD)/mach_kernel.input $(BUILD)/mach_kernel.usb-qemu $(BUILD)/test_desktop
