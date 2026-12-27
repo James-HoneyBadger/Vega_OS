@@ -4,6 +4,7 @@
 #include "bluetooth.hpp"
 #include "storage.hpp"
 #include "network.hpp"
+#include "spectre_wifi.hpp"
 #include "net_tools.hpp"
 #include "life_stripe.hpp"
 #include "burrows.hpp"
@@ -101,6 +102,11 @@ static void connect_prompt(bool legacy) {
 }
 
 static void execute(char* line,bool remote=false) {
+    char sensing[32]{};
+    if(strlen(line)<sizeof sensing){strcpy(sensing,line);for(char* p=sensing;*p;++p)if(*p>='a'&&*p<='z')*p-=32;}
+    if(spectre_command(sensing,out))return;
+    // Do not leave a trial active while another potentially blocking app runs.
+    spectre_stop();
     // PILOT belongs only to the local keyboard; remote shell cannot inject source or answers.
     if(!remote && pilot.submit(line,out))return;
     if(unix_shell.run(line,sd_ok,shell_out,nullptr,shell_yield))return;
@@ -232,6 +238,7 @@ extern "C" void app_main() {
     bool overflow=false,last_cr=false;
     while(true) {
         wifi_poll();
+        spectre_poll();
         remote_poll();
         char remote_line[192];
         if(!pilot.active()&&n==0&&!overflow&&remote_take_command(remote_line,sizeof remote_line)){

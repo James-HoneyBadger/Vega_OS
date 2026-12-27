@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "network.hpp"
+#include "spectre_wifi.hpp"
 #include "esp_wifi.h"
 #include "esp_wifi_default.h"
 #include "esp_netif.h"
@@ -74,6 +75,7 @@ bool on(VegaOutput out) {
     out("Wi-Fi on (station only).\r\n");memory(out);return true;
 }
 void stop_radio(VegaOutput out) {
+    spectre_stop();
     reconnect=false;
     if(started){
         esp_wifi_disconnect();
@@ -99,6 +101,7 @@ void wifi_forget(VegaOutput out) {
 }
 static bool start_saved(VegaOutput out,SavedWifi& saved) {
     if(!on(out))return false;
+    spectre_stop();
     reconnect=false;esp_wifi_disconnect();
     auto e=esp_wifi_set_config(WIFI_IF_STA,&saved.config);
     if(e==ESP_OK)e=esp_wifi_connect();
