@@ -14,6 +14,8 @@ test:
 	mkdir -p .host-build
 	$(CXX) -std=c++17 -Wall -Wextra -Werror -Iinclude tests/spectre_test.cpp -o .host-build/spectre_test
 	.host-build/spectre_test
+	$(CXX) -std=c++17 -Wall -Wextra -Werror -Iinclude tests/spectre_analysis_test.cpp -o .host-build/spectre_analysis_test
+	.host-build/spectre_analysis_test
 	$(CXX) -std=c++17 -Wall -Wextra -Werror -Iinclude tests/pilot_session_test.cpp -o .host-build/pilot_session_test
 	.host-build/pilot_session_test
 	$(CXX) -std=c++17 -Wall -Wextra -Werror -Iinclude tests/pilot_conformance.cpp -o .host-build/pilot_conformance

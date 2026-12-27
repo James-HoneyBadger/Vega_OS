@@ -1,8 +1,12 @@
-# HB Spectre — experimental Vega II prototype
+# HB Spectre — experimental Vega sensing
 
 This is a separate personal Vega/OS development branch. It does not alter the 1.0.0 release.
 
 HB Spectre measures changes in Wi-Fi channel shape using the ESP32 CSI receiver. It measures environmental motion, not the identity, number or precise position of people or animals. Use it only in your own space with the knowledge of other occupants.
+
+## Historical initial prototype
+
+The following describes the original smoke-test implementation; see Enhanced experimental Vega sensing for the current commands and behavior.
 
 - SPECTRE ROOM (or SPECTRE START): explicit two-minute normal sensitivity trial.
 - SPECTRE KITTY: explicit two-minute higher sensitivity trial.
@@ -26,3 +30,56 @@ suite, uses the existing saved station configuration, and accepts only
 Spectre, IP and MEM commands over the physical USB UART. No network
 console or automatic sensing. This is a bench firmware, not a replacement
 for Vega/OS or a qualified CYD build.
+
+## Enhanced experimental Vega sensing
+
+The enhanced Vega implementation deliberately remains a local, opt-in,
+single-link measuring instrument. It cannot identify people or pets, establish
+bearing or distance, or certify an alarm. The CYD is qualified separately.
+
+### Commands
+
+- `SPECTRE ROOM [minutes]`: normal-sensitivity activity test.
+- `SPECTRE KITTY [minutes]`: lower threshold, not species recognition.
+- `SPECTRE SIGNAL [minutes]`: signal analysis without motion declarations.
+- `SPECTRE STATUS`: latest activity score, adaptive-to-calibration threshold,
+  RSSI and accepted sample count; stale readings are explicitly flagged.
+- `SPECTRE QUALITY`: received/accepted frames, queue loss, coalescing, malformed
+  and stale samples, weak RSSI count, calibration progress, median, median
+  absolute deviation (MAD), channel, gap episodes and duration after detection.
+- `SPECTRE REPORT`: retained summary, stop reason, calibrated and motion
+  counts, motion episodes, peak and RSSI range.
+- `SPECTRE HISTORY`: CSV summary by elapsed minute (up to 60 bins), including
+  empty bins. Capture through the authorized console if desired; RAM only.
+- `SPECTRE CALIBRATE`: deliberately restart quiet calibration while active.
+- `SPECTRE STOP`: stop sensing and keep the last report in RAM.
+- `SPECTRE CLEAR`: discard the report when stopped.
+
+Duration defaults to two minutes; explicit range is 1–60 minutes. The detector
+uses 40 successive channel differences, median/MAD noise estimation, distinct
+Room/Kitty thresholds and two-sample activation/three-sample quiet release
+hysteresis. These are experimental parameters, not accuracy guarantees. A
+sustained sampling gap invalidates the baseline; motion readings are suppressed
+until recalibration. Keep the scene still during calibration. The signal mode
+reports channel variation without classifying motion.
+
+The active session sends one small ICMP echo per second to the associated
+station's local gateway to encourage CSI sampling. It stops on expiry, user stop
+or AP/channel change, and starts nothing at boot. A 24 KiB internal free-memory
+gate protects the ESP32 ping and CSI tasks. This means the headless profile
+remains the physical sensing target until standard VGA heap is improved.
+No packet payloads, raw CSI history, AP identifiers or network credentials are
+included in reports. The last report is volatile and bounded to 60 minute bins.
+Gap duration is measured from the time a gap is detected, not the time a frame
+might have been missed.
+
+### Acceptance
+
+Host tests exercise gain-normalized input, outlier-resistant calibration,
+sensitivity thresholds, hysteresis, gap/episode accounting and bounded history.
+Build both the experimental headless image and standard Vega image; verify the
+exact headless artifact on Vega II only after CI succeeds. Hardware acceptance
+still requires quiet/motion trials, reconnect/gap behavior, measured sample rate,
+quality report and history, clean stop and no sustained internal heap loss.
+Controlled pet-sized movement and multi-node zone mapping are future
+experiments; no localization is implied by a single Wi-Fi link.

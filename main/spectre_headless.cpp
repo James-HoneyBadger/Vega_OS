@@ -34,7 +34,7 @@ extern "C" void app_main(){
                 if(!spectre_command(line,output)){
                     if(!std::strcmp(line,"MEM"))vega::memory_report(output);
                     else if(!std::strcmp(line,"IP"))wifi_status(output);
-                    else output("Commands: SPECTRE ROOM | KITTY | SIGNAL | STATUS | STOP; MEM; IP\r\n");
+                    else output("Commands: SPECTRE for help; MEM; IP\r\n");
                 }
             }
             used=0;overflow=false;
