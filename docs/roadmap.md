@@ -63,3 +63,20 @@ release gates. HB BASIC, expanded application suites, Bluetooth and SDK work
 are optional future enhancements, not prerequisites for 1.0.
 
 [Diagnostic profile](diagnostics.md).
+
+## Experimental hardware and sensing targets (after 1.0)
+
+Keep the physically qualified VGA32 1.0.0 artifact and main branch unchanged.
+
+| Target | Scope | Gate |
+|---|---|---|
+| Vega II / HB Spectre | Shared ESP32 CSI engine; Room Watch, Kitty Watch and Signal Analyzer | Firmware CI, verified recovery image, physical Wi-Fi/heap tests and repeatable controlled-motion trials |
+| Standalone HB Spectre / CYD | 320 x 240 touchscreen, calibration and controls; overnight SD activity bins, including explicit stops and log recovery | Vega II prototype qualified first; exact CYD board variant and SD/display/touch pinout verified; bench and battery tests |
+| Vega Mini / Cardputer ADV (K132-ADV) | ESP32-S3 handheld Vega/OS target; LCD, keyboard, SD, battery, audio; shared shell, HB PILOT and TesseraGrid; HB Spectre mobile edition | Separate ESP32-S3 board profile and build; no assumption of external PSRAM; staged boot, input, storage, display, app and battery qualification |
+
+HB Spectre is opt-in, local-first and for authorized spaces. Its activity
+readings cannot establish identity, pet species or exact location; it is
+not a certified security alarm. No raw CSI capture or cloud dependency.
+The CYD edition is standalone, not a full Vega/OS port. Vega Mini is a
+future hardware target, not an announced release. No existing golden
+release is changed by this roadmap.
