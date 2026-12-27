@@ -80,3 +80,25 @@ not a certified security alarm. No raw CSI capture or cloud dependency.
 The CYD edition is standalone, not a full Vega/OS port. Vega Mini is a
 future hardware target, not an announced release. No existing golden
 release is changed by this roadmap.
+
+### Vega Mini optional radio and positioning expansion
+
+Target the M5Stack Cap LoRa 1262 (U214), with SX1262 SPI radio and
+ATGM336H UART GNSS receiver, after the base Cardputer ADV target passes
+hardware qualification. Keep both drivers optional and detect absence
+without breaking normal boot. Follow the vendor pin map and power down
+before connecting or disconnecting the expansion.
+
+- Provide a small GNSS status, fix-quality, coordinates and UTC interface,
+  local waypoints and consent-based user-controlled track logging to SD.
+- Add a region-configured LoRa packet driver (US 915 MHz plan for the lab),
+  bounded queues, air-time limits, retry/backoff, and authenticated/encrypted
+  HB Link messages; no remote shell or public listener by default.
+- Explore opt-in offline messaging and local sensor alerts between owned
+  devices. Treat Meshtastic integration as an interoperability experiment,
+  not a promise of compatibility. Location sharing is off by default.
+- Qualify GNSS outdoors, packet integrity and reconnect on two owned
+  endpoints, Wi-Fi coexistence, flash/RAM, antenna, current draw and real
+  battery runtime. The range is a measured result, not a fixed guarantee.
+
+Reference: https://docs.m5stack.com/en/cap/Cap_LoRa-1262
