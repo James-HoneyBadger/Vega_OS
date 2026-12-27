@@ -86,7 +86,8 @@ bool spectre_command(const char* cmd,VegaOutput out){
         const char* state=age>2000000?"no recent samples":!reading.calibrated?"calibrating":reading.motion?"motion":"quiet";
         char line[192];const char* name=mode==Mode::Kitty?"Kitty Watch":mode==Mode::Signal?"Signal Analyzer":"Room Watch";
         if(mode==Mode::Signal&&age<=2000000)snprintf(line,sizeof line,"HB Spectre %s: RSSI %d dBm | samples %u | channel change %u\r\n",name,last_rssi,samples,reading.score);
-        else snprintf(line,sizeof line,"HB Spectre %s: %s | samples %u | activity %u | threshold %u\r\n",name,state,samples,reading.score,reading.threshold);out(line);return true;
+        else {snprintf(line,sizeof line,"HB Spectre %s: %s | samples %u | activity %u | threshold %u\r\n",name,state,samples,reading.score,reading.threshold);}
+        out(line);return true;
     }
     return false;
 }
