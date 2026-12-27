@@ -56,6 +56,7 @@ struct Session {
     unsigned extent=0;
     void reset(){*this=Session{};}
     static unsigned index(uint64_t elapsed_us){return unsigned(std::min<uint64_t>(elapsed_us/60000000ULL,max_minutes-1));}
+    static unsigned bins_for_duration(uint64_t duration){return unsigned(std::min<uint64_t>(duration/60000000ULL+(duration%60000000ULL!=0),max_minutes));}
     Minute& bin(uint64_t elapsed){unsigned i=index(elapsed);extent=std::max(extent,i+1);return history[i];}
     void observe(const Reading& r,int rssi,uint64_t elapsed){
         if(!samples)rssi_min=rssi_max=rssi;

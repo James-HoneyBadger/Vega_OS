@@ -45,7 +45,10 @@ void stop(const char* why){
     if(!running)return;
     running=false;esp_wifi_set_csi(false);esp_wifi_set_csi_rx_cb(nullptr,nullptr);
     if(ping_handle){esp_ping_stop(ping_handle);esp_ping_delete_session(ping_handle);ping_handle=nullptr;}
-    finished=esp_timer_get_time();reason=why;
+    finished=esp_timer_get_time();
+    // A timer expiry represents the requested interval, not scheduler overrun.
+    if(!strcmp(why,"complete"))finished=std::min(finished,expires);
+    reason=why;
     if(gap_active&&gap_started){gap_us+=uint64_t(finished-gap_started);gap_started=0;}
     if(queue)xQueueReset(queue);
 }
@@ -96,7 +99,7 @@ void history(VegaOutput out){
     out("minute,samples,calibrated,motion_samples,peak,gaps\r\n");
     // Include empty elapsed bins, bounded by the configured maximum session.
     const uint64_t duration=elapsed(running?esp_timer_get_time():finished);
-    unsigned count=std::max(session.extent,unsigned(std::min<uint64_t>((duration+59999999ULL)/60000000ULL,spectre::Session::max_minutes)));
+    unsigned count=std::max(session.extent,spectre::Session::bins_for_duration(duration));
     for(unsigned i=0;i<count;++i){
         auto b=session.history[i];char line[96];
         snprintf(line,sizeof line,"%u,%u,%u,%u,%u,%u\r\n",i+1,b.samples,b.calibrated,b.motion,b.peak,b.gaps);out(line);

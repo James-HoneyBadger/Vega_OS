@@ -18,6 +18,10 @@ int main(){
     d.reset();for(unsigned i=0;i<=40;++i)d.sample(a,Profile::Kitty);
     assert(d.sample(a,Profile::Kitty).threshold==12);
     assert(!d.sample(b,Profile::Signal).motion);assert(!d.sample(a,Profile::Signal).motion);
+    assert(Session::bins_for_duration(0)==0);
+    assert(Session::bins_for_duration(60000000ULL)==1);
+    assert(Session::bins_for_duration(60000001ULL)==2);
+    assert(Session::bins_for_duration(3600000001ULL)==60);
     Session s; s.observe(quiet,-50,0);
     Reading moving{300,24,true,true};
     s.observe(moving,-45,1000000);s.observe(moving,-55,61000000);
