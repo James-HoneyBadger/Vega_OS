@@ -3,6 +3,7 @@
 #include "network.hpp"
 #include "memory.hpp"
 #include "driver/uart.h"
+#include "nvs_flash.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include <cstdio>
@@ -17,7 +18,9 @@ extern "C" void app_main(){
         output("HB Spectre USB console unavailable. No sensing enabled.\r\n");return;
     }
     vega::memory_log("Spectre headless boot");
-    wifi_boot();
+    // Initialize saved station storage before wifi_boot reads it. Never erase NVS.
+    if(nvs_flash_init()==ESP_OK)wifi_boot();
+    else output("NVS unavailable; saved Wi-Fi not started.\r\n");
     output("HB Spectre | Vega II USB bench | SPECTRE / MEM / IP\r\n");
     char line[48]{};unsigned used=0;bool overflow=false;
     for(;;){
