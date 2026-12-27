@@ -11,6 +11,7 @@ on:
         options:
           - standard
           - diagnostic
+          - spectre-headless
         default: standard
       video_profile:
         description: Video profile (experimental except classic)
@@ -32,16 +33,18 @@ jobs:
         run: make test
       - name: Build ESP32 firmware
         env:
-          PROFILE: ${{ inputs.profile || 'standard' }}
+          PROFILE: ${{ inputs.profile || (github.ref_name == 'hb-spectre' && 'spectre-headless' || 'standard') }}
           VIDEO_PROFILE: ${{ inputs.video_profile || 'classic' }}
         run: |
           flag=OFF
+          headless=OFF
           if [ "$PROFILE" = diagnostic ]; then flag=ON; fi
-          docker run --rm -v "$PWD:/project" -w /project espressif/idf:v6.1 bash -c "idf.py -DVEGA_DIAGNOSTIC=$flag -DVEGA_VIDEO_PROFILE=$VIDEO_PROFILE reconfigure && python tools/patch_fabgl.py && idf.py build"
+          if [ "$PROFILE" = spectre-headless ]; then headless=ON; fi
+          docker run --rm -v "$PWD:/project" -w /project espressif/idf:v6.1 bash -c "idf.py -DVEGA_DIAGNOSTIC=$flag -DVEGA_SPECTRE_HEADLESS=$headless -DVEGA_VIDEO_PROFILE=$VIDEO_PROFILE reconfigure && python tools/patch_fabgl.py && idf.py build"
       - name: Upload build output
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ github.ref_name == 'hb-spectre' && 'spectre-experimental-' || '' }}${{ inputs.profile == 'diagnostic' && 'vega-diagnostic-firmware' || 'vega-esp32-firmware' }}${{ inputs.video_profile && inputs.video_profile != 'classic' && format('-{0}', inputs.video_profile) || '' }}
+          name: ${{ github.ref_name == 'hb-spectre' && 'spectre-experimental-' || '' }}${{ (inputs.profile == 'spectre-headless' || (!inputs.profile && github.ref_name == 'hb-spectre')) && 'vega-spectre-headless' || (inputs.profile == 'diagnostic' && 'vega-diagnostic-firmware' || 'vega-esp32-firmware') }}${{ inputs.video_profile && inputs.video_profile != 'classic' && format('-{0}', inputs.video_profile) || '' }}
           path: |
             build/*.bin
             build/bootloader/bootloader.bin

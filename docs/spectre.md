@@ -15,3 +15,14 @@ Use a stationary board on an owned 2.4 GHz network. The prototype uses only fram
 Qualification: compile and test, back up and identify Vega II, obtain flash approval, check Wi-Fi/heap before and after, test quiet and controlled cat-sized movement with a stationary board. Measure false alarms and sample gaps. Do not claim person/pet classification or reliable alarm behavior.
 
 CYD standalone follow-up (after Vega qualification): verify exact display, touchscreen and SD pin map, reuse include/spectre.hpp, add touchscreen start/stop/calibrate, overnight Room Watch and Kitty Watch activity-bin logging to SD with clock validity, bounded time bins, no raw CSI, no device IDs, and explicit log export/delete. Test USB battery runtime and power-loss-safe logging. Security-device use is supplementary only, not a certified alarm.
+
+## Vega II headless bench build
+
+The standard VGA build booted and attached to Wi-Fi on Vega II at
+87d38f0 (CI run 52154627106), but reported 14,924 bytes internal heap
+at shell ready, below the 16 KiB Spectre trial gate. A separate
+VEGA_SPECTRE_HEADLESS profile removes VGA and the normal application
+suite, uses the existing saved station configuration, and accepts only
+Spectre, IP and MEM commands over the physical USB UART. No network
+console or automatic sensing. This is a bench firmware, not a replacement
+for Vega/OS or a qualified CYD build.
