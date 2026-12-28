@@ -1,0 +1,3 @@
+Welcome to Vega/OS 2.0!
+Open this example in Editor.
+Save changes to a new filename.

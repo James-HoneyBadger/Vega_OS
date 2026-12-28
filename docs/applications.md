@@ -57,7 +57,7 @@ REVERSI is a native two-player graphical board game, with legal-move hints, scor
 
 ## 2.0 development application catalog
 
-Burrows now has four pages of actual built-in apps and utilities: core
+Burrows now has six pages of actual built-in apps and utilities: core
 applications, programming/file previews, productivity/system resources,
 and communications. Press P/N or click the page controls to change page;
 1–6 selects the local tile, Tab/WASD also navigates across pages. Calculator,

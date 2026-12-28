@@ -27,6 +27,13 @@ test:
 	.host-build/app_core_test
 	$(CXX) -std=c++17 -Wall -Wextra -Werror -Iinclude src/productivity.cpp tests/productivity_test.cpp -o .host-build/productivity_test
 	.host-build/productivity_test
+	$(CXX) -std=c++17 -Wall -Wextra -Werror -Iinclude src/app_core.cpp src/workspace_files.cpp tests/workspace_files_test.cpp -o .host-build/workspace_files_test
+	.host-build/workspace_files_test
+	$(CXX) -std=c++17 -Wall -Wextra -Werror -Iinclude src/media_core.cpp tests/media_core_test.cpp -o .host-build/media_core_test
+	.host-build/media_core_test
+	$(CXX) -std=c++17 -Wall -Wextra -Werror -Iinclude src/arcade.cpp tests/arcade_test.cpp -o .host-build/arcade_test
+	.host-build/arcade_test
+	python3 tests/peer_demo_test.py
 	$(CXX) -std=c++17 -Wall -Wextra -Werror -Iinclude tests/peer_console_test.cpp -o .host-build/peer_console_test
 	.host-build/peer_console_test
 	PYTHONDONTWRITEBYTECODE=1 python3 tests/install_images_test.py

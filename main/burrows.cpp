@@ -23,7 +23,7 @@ void text(fabgl::Canvas& c,int x,int y,const char* value,C color=C::BrightWhite)
 void draw(fabgl::Canvas& c,const vega::DesktopLayout& l,int selected,bool sd){
     c.selectFont(&fabgl::FONT_8x16);
     c.setBrushColor(vega::video_colors>=8?C::Cyan:C::Black);c.clear();
-    box(c,0,0,l.width,26,C::Blue,C::BrightWhite);constexpr const char* groups[]={"BURROWS / ESSENTIALS","BURROWS / PROGRAMS","BURROWS / PRODUCTIVITY","BURROWS / COMMUNICATIONS"};
+    box(c,0,0,l.width,26,C::Blue,C::BrightWhite);constexpr const char* groups[]={"BURROWS / ESSENTIALS","BURROWS / PROGRAMS","BURROWS / PRODUCTIVITY","BURROWS / COMMUNICATIONS","BURROWS / WORKSHOP","BURROWS / GAMES"};
     static_assert(sizeof groups/sizeof groups[0]==vega::burrows_pages,"Update desktop page headings");
     text(c,8,5,groups[vega::burrows_page(selected)]);
     static_assert(vega::burrows_pages<10,"Use wider page indicator when adding more pages");

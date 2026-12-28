@@ -99,7 +99,7 @@ def main():
             raise ValueError('FabGL license not found')
         for notice in notices:
             shutil.copyfile(notice, args.out / 'notices' / ('FabGL-' + notice.name))
-        shutil.copytree(fabgl, args.out / 'source-deps/fdivitto__fabgl', ignore=shutil.ignore_patterns('.git', '__pycache__', '*.pyc'))
+        shutil.copytree(fabgl, args.out / 'source-deps/fdivitto__fabgl', ignore=shutil.ignore_patterns('.*', '__pycache__', '*.pyc'))
     else:
         raise ValueError('Pinned FabGL component not found')
     call('git', '-C', str(ROOT), 'archive', '--format=zip', '-o', str(args.out.resolve() / 'vega-source.zip'), 'HEAD')

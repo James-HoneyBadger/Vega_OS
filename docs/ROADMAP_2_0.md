@@ -25,6 +25,24 @@ preserved. This is not the separate next-generation Vega2/OS hardware plan.
   Existing firmware and data cards must not be overwritten indiscriminately.
   All native applications live in flash, not in third-party SD packages.
 
+## Second increment (source implementation; CI and physical acceptance pending)
+
+- Burrows now offers 32 tiles across six pages. Workshop: graphical DATA
+  browser, text editor, key/value records, BMP viewer, WAV player, and theme
+  selection. Games: original Snake and Mines, in addition to Reversi.
+- Editor supports 64 lines of 95 characters; Records supports 32 key/value
+  entries. Both use staged loads and exclusive save-as; no existing file is
+  silently replaced. Browser lists up to 64 DATA files and copies up to 64 KiB.
+- BMP supports uncompressed 24-bit up to 320x240, restricted to the VGA palette.
+  WAV supports mono 8-bit PCM at 8/11.025/16 kHz up to 1 MiB, with an internal
+  heap guard, stop and volume. Playback quality requires board acceptance.
+- Desktop peer demo tool supports an opt-in, single-session bounded text
+  echo over TCP from Mac/Linux/Windows with Python 3. No remote shell or
+  file access; loopback by default, explicit private-LAN bind for Vega.
+- CI kit packaging now excludes hidden dependency metadata from its manifest
+  to match GitHub artifact upload behavior. The earlier image payloads were
+  verified, but its hidden .component_hash was omitted by artifact upload.
+
 ## Remaining development priorities
 
 | Area | 2.0 work | Acceptance |

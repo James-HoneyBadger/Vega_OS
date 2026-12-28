@@ -31,7 +31,7 @@ without replacing conflicting files. No network credentials are included.
 1. Verify `SHA256SUMS.txt`.
 2. Prepare the flash and SD media for the appropriate installation type.
 3. With power off, connect VGA and PS/2 input, insert SD and power on.
-4. Type `STARTX` for the four pages of built-in utilities and applications.
+4. Type `STARTX` for the six pages of built-in utilities and applications.
 5. Press Esc for the shell. Network setup and remote access are explicit,
    optional actions in Link center; there is no default listener or key.
 

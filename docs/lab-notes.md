@@ -353,3 +353,23 @@ Initial standard and diagnostic CI 52202857615 / 52202860291 passed host
 regressions but ESP-IDF failed on the Burrows page number format-truncation
 warning. Replaced formatted integer output with a bounded single-digit page
 indicator; both profiles must rebuild before reporting target success.
+
+### 2026-12-27 — Vega/OS 2.0, second development increment
+
+- Previous corrected standard CI 52203275406 and diagnostic CI 52203278095
+  passed at 8003cdca. Standard produced the application-only, 4 MiB factory
+  and 128 MiB partitioned FAT32 card images. Downloaded kit artifact
+  18013122023 matched its GitHub digest; checked MBR starting LBA 2048,
+  application offset and blank NVS. All published payload checksums matched
+  except the manifest referenced a hidden FabGL .component_hash not uploaded
+  by GitHub. Excluded hidden dependency metadata from the next kit.
+- Added 32-tile launcher plus editor, records, graphical file browser,
+  BMP viewer, WAV player, Snake and Mines; theme selection and a bounded
+  private-LAN text echo peer example. Added sample files.
+- Mac Studio full make test with macOS SDK and deployment target 14.0 passed
+  including portable workspace/media/arcade tests, launcher session and
+  loopback peer test. Target compilation and physical application/audio
+  acceptance of this increment are not yet established.
+- No board flashed, no changes to 1.1 or Vega I. HB BASIC owner source
+  and HB Link integration still require locating/qualifying the correct
+  implementations rather than substituting unrelated interpreters.

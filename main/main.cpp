@@ -10,6 +10,9 @@
 #include "remote.hpp"
 #include "psram_lab.hpp"
 #include "native_apps.hpp"
+#include "workspace_apps.hpp"
+#include "media_apps.hpp"
+#include "arcade_apps.hpp"
 #include "local_input.hpp"
 #include "productivity_apps.hpp"
 #include "peer_terminal.hpp"
@@ -206,7 +209,7 @@ static void execute(char* line,bool remote=false) {
     }
     if(remote_command(line,out))return;
     if(run_native_app(line,sd_ok,display,term)) return;
-    if(!remote&&run_productivity_app(line,sd_ok,term))return;
+    if(!remote&&(run_productivity_app(line,sd_ok,term)||run_workspace_app(line,sd_ok,display,term)||run_media_app(line,sd_ok,display,term)||run_arcade_app(line,display,term)))return;
     if(theme_command(line,term))return;
     if(!strcmp(line,"HELP")) out("HELP  VER  MEM  DIR  BOOT  HELLO  CLS  REBOOT  PILOT  TESSERA  SYS  WIFI  IP\r\nPSRAM  PSRAM TEST  HIMEM  HIMEM TEST  APPS  SPLASH  HEADER  CHIME  THEME  REMOTE\r\nUnix-style commands: man, ls, cd, pwd, cat, cp, grep...\r\nLocal network: ifconfig, netstat, nslookup HOST, tcpcheck IPv4 PORT, uptime\r\nDesktop: BURROWS or STARTX | MOUSE | BT HELP\r\nHBLIFE HEX: fixed-edge Life stripe\r\n");
     else if(!strcmp(line,"WIFI")) out("WIFI SCAN | CONNECT | LEGACY | STATUS | ON | OFF | FORGET\r\n");

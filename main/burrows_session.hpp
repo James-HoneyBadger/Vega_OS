@@ -33,6 +33,14 @@ inline constexpr BurrowsApp burrows_apps[]={
     {"DNS lookup","Resolve host","NSLOOKUP",true,"Hostname: "},
     {"TCP check","Check peer port","TCPCHECK",true,"IPv4 port: "},
     {"TCP terminal","LAN text session","TCPTERM",true,"IPv4 port: "},
+    {"File browser","Open or copy files","BROWSER",false},
+    {"Editor","Edit text documents","EDITOR",false},
+    {"Records","Local key/value data","RECORDS",false},
+    {"BMP viewer","24-bit bitmap","BMP",false,"Filename: "},
+    {"WAV player","PCM mono audio","WAV",true,"Filename: "},
+    {"Theme","Display appearance","THEME",true,"CLASSIC/SINCLAIR/GREEN/AMBER/DEFAULT: "},
+    {"Snake","Arcade game","SNAKE",false},
+    {"Mines","Logic game","MINES",false},
 };
 inline constexpr int burrows_count=sizeof burrows_apps/sizeof burrows_apps[0];
 inline constexpr int burrows_page_size=6;

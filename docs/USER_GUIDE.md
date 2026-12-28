@@ -135,8 +135,28 @@ and not every local interactive app operates remotely.
 
 ## 2.0 development desktop and examples
 
-STARTX opens all four pages. P/N changes page; Esc exits. View APPS for the
+STARTX opens all six pages. P/N changes page; Esc exits. View APPS for the
 complete command list. To try the preloaded samples, load DEMO.PIL from PILOT,
 CONTACT.CSV from CONTACTS, or SHEET.CSV from SHEET. Save under a new filename.
 The local Link center provides optional network and paired host access; see
 [install images](INSTALL_IMAGES.md) and [2.0 roadmap](ROADMAP_2_0.md).
+
+### Workshop and games (2.0 development)
+
+- **Browser:** W/S, Enter or click opens a file in Editor; C copies to a new
+  filename. Esc returns. The list covers /VEGA/DATA, not the entire filesystem.
+- **Editor:** OPEN, LIST, APPEND, INSERT, REPLACE, DELETE, SAVEAS, NEW, QUIT.
+  SAVEAS always creates a new 8.3 file name.
+- **Records:** SET key value, GET, LIST, DELETE, LOAD, SAVEAS, QUIT.
+- **BMP:** enter a 24-bit uncompressed BMP filename, max 320x240.
+- **WAV:** enter an 8-bit mono PCM WAV at 8, 11.025, or 16 kHz. Esc stops,
+  +/- adjusts volume. Hardware playback qualification is pending.
+- **Snake:** WASD, P pause, R restart, Q quit.
+- **Mines:** WASD, Space reveal, F flag, R restart, Q quit.
+
+The demo card includes EDIT.TXT, SAMPLE.BMP and RECORDS.DAT. For a basic
+computer-to-computer communication demo, run on an accessible trusted peer:
+`python3 tools/vega_peer_demo.py --bind YOUR_PRIVATE_IPV4 --port 8765`.
+On Vega select TCP terminal and enter that IPv4 address and 8765. Send
+a line, verify the echo, then QUIT. This demo is plaintext, not for secrets.
+Use the authenticated TLS transfer tools for files.
