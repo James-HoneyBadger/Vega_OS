@@ -70,31 +70,23 @@ struct Directory {
         if(!shown)t.write("No nodes on selected channel.\r\n");
     }
     void plot(fabgl::Terminal& t,unsigned ch)const{
-        constexpr unsigned w=32,h=9;char grid[h][w+1];
-        for(auto& row:grid){memset(row,'.',w);row[w]=0;}
-        bool have=false;int64_t xmin=0,xmax=0,ymin=0,ymax=0,ref=0;
-        auto xcoord=[&](int64_t x){while(x-ref>1800000000LL)x-=3600000000LL;while(x-ref< -1800000000LL)x+=3600000000LL;return x;};
-        for(unsigned i=0;i<count;++i){
-            auto& n=nodes[i];if(n.channel!=ch||!(n.metrics.valid&m_position))continue;
-            int64_t y=n.metrics.latitude,x=n.metrics.longitude;
-            if(!have){ref=x;xmin=xmax=x;ymin=ymax=y;have=true;}
-            else{x=xcoord(x);if(x<xmin)xmin=x;if(x>xmax)xmax=x;if(y<ymin)ymin=y;if(y>ymax)ymax=y;}
+        PlotPoint points[plot_capacity];unsigned selected[plot_capacity],count=0;
+        for(unsigned i=0;i<this->count;++i){
+            const auto& n=nodes[i];
+            if(n.channel!=ch||!(n.metrics.valid&m_position))continue;
+            if(count==plot_capacity)break;
+            points[count]={n.metrics.latitude,n.metrics.longitude};
+            selected[count++]=i;
         }
-        if(!have){t.write("No shared positions on selected channel.\r\n");return;}
+        PlotGrid grid;
+        if(!plot_shared(points,count,grid)){t.write("No valid shared positions on selected channel.\r\n");return;}
         t.write("Shared positions: north up, relative plot, NOT distance.\r\nLatest reports may be stale; no location inferred from RSSI.\r\n");
-        unsigned labels=0;char legend[24][48]{};
+        for(auto& row:grid.rows){t.write(row);t.write("\r\n");}
         for(unsigned i=0;i<count;++i){
-            auto& n=nodes[i];if(n.channel!=ch||!(n.metrics.valid&m_position))continue;
-            int64_t x=xcoord(n.metrics.longitude),y=n.metrics.latitude;
-            unsigned col=xmin==xmax?w/2:unsigned((x-xmin)*(w-1)/(xmax-xmin));
-            unsigned row=ymin==ymax?h/2:unsigned((ymax-y)*(h-1)/(ymax-ymin));
-            char label=char('A'+labels);
-            grid[row][col]=grid[row][col]=='.'?label:'*';
-            snprintf(legend[labels],sizeof legend[labels],"%c !%08lx %.32s",label,(unsigned long)n.id);
-            ++labels;
+            const auto& n=nodes[selected[i]];
+            const auto label=plot_label(i,n.id,n.name);
+            t.write(label.text);t.write("\r\n");
         }
-        for(auto& row:grid){t.write(row);t.write("\r\n");}
-        for(unsigned i=0;i<labels;++i){t.write(legend[i]);t.write("\r\n");}
         t.write("* = overlapping reports; no coordinates or history saved.\r\n");
     }
 };

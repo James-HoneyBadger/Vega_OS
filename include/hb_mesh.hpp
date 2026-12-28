@@ -44,4 +44,11 @@ Frame heartbeat();
 Frame disconnect();
 Frame message(uint32_t dest,uint32_t channel,uint32_t id,const char* text);
 bool node_number(const char* s,uint32_t& number);
+// Relative, north-up plot of already-shared positions; not a distance estimate.
+constexpr unsigned plot_width=32, plot_height=9, plot_capacity=24;
+struct PlotPoint {int32_t latitude,longitude;};
+struct PlotGrid {char rows[plot_height][plot_width+1]{};};
+bool plot_shared(const PlotPoint* points,size_t count,PlotGrid& grid);
+struct PlotLabel {char text[48]{};};
+PlotLabel plot_label(unsigned index,uint32_t id,const char* name);
 }

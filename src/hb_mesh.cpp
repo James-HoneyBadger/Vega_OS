@@ -2,6 +2,7 @@
 #include "hb_mesh.hpp"
 #include <cstring>
 #include <cmath>
+#include <cstdio>
 
 namespace vega::mesh {
 bool Stream::feed(uint8_t b){
@@ -229,6 +230,44 @@ Frame message(uint32_t dest,uint32_t channel,uint32_t id,const char* text){
     // Radio decides routing; no unsupported delivery or encryption claims.
     if(!d.ok||!p.ok)return {};
     Frame f;Writer w{f.bytes+4,max_frame};w.blob(1,packet_data,p.n);return finish(f,w);
+}
+bool plot_shared(const PlotPoint* points,size_t count,PlotGrid& grid){
+    grid={};
+    if(!points||!count||count>plot_capacity)return false;
+    for(size_t i=0;i<count;++i){
+        auto p=points[i];
+        if(p.latitude< -900000000||p.latitude>900000000||
+           p.longitude< -1800000000||p.longitude>1800000000)return false;
+    }
+    for(auto& row:grid.rows)std::memset(row,'.',plot_width);
+    int64_t ref=points[0].longitude,xmin=ref,xmax=ref,
+        ymin=points[0].latitude,ymax=ymin;
+    auto xcoord=[&](int64_t x){
+        if(x-ref>1800000000LL)x-=3600000000LL;
+        if(x-ref< -1800000000LL)x+=3600000000LL;
+        return x;
+    };
+    for(size_t i=1;i<count;++i){
+        int64_t x=xcoord(points[i].longitude),y=points[i].latitude;
+        if(x<xmin)xmin=x;
+        if(x>xmax)xmax=x;
+        if(y<ymin)ymin=y;
+        if(y>ymax)ymax=y;
+    }
+    for(size_t i=0;i<count;++i){
+        int64_t x=xcoord(points[i].longitude),y=points[i].latitude;
+        unsigned col=xmin==xmax?plot_width/2:unsigned((x-xmin)*(plot_width-1)/(xmax-xmin));
+        unsigned row=ymin==ymax?plot_height/2:unsigned((ymax-y)*(plot_height-1)/(ymax-ymin));
+        auto& cell=grid.rows[row][col];
+        cell=cell=='.'?char('A'+i):'*';
+    }
+    return true;
+}
+PlotLabel plot_label(unsigned index,uint32_t id,const char* name){
+    PlotLabel result;
+    if(index<plot_capacity&&id)std::snprintf(result.text,sizeof result.text,
+        "%c !%08lx %.32s",char('A'+index),(unsigned long)id,name?name:"");
+    return result;
 }
 bool node_number(const char* s,uint32_t& number){
     if(!s||*s++!='!')return false;

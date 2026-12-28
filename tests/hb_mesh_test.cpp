@@ -47,4 +47,18 @@ int main(){
     Metrics stored{},update{};stored.valid=m_temp|m_battery;stored.temperature=24;stored.battery=80;
     update.valid=m_battery|m_snr;update.battery=0;update.snr=0;merge_metrics(stored,update);
     assert(stored.valid==(m_temp|m_battery|m_snr)&&stored.temperature==24&&stored.battery==0&&stored.snr==0);
+    PlotGrid plot;
+    assert(!plot_shared(nullptr,0,plot));
+    PlotPoint single[]={{0,0}};
+    assert(plot_shared(single,1,plot)&&plot.rows[plot_height/2][plot_width/2]=='A');
+    PlotPoint compass[]={{100,100},{-100,-100},{100,100}};
+    assert(plot_shared(compass,3,plot)&&plot.rows[0][plot_width-1]=='*'&&plot.rows[plot_height-1][0]=='B');
+    PlotPoint date_line[]={{0,1790000000},{0,-1790000000}};
+    assert(plot_shared(date_line,2,plot)&&plot.rows[plot_height/2][0]=='A'&&plot.rows[plot_height/2][plot_width-1]=='B');
+    for(auto& row:plot.rows)assert(row[plot_width]==0);
+    PlotPoint invalid[]={{900000001,0}};
+    assert(!plot_shared(invalid,1,plot)&&!plot_shared(single,plot_capacity+1,plot));
+    assert(!strcmp(plot_label(0,42,"Lab").text,"A !0000002a Lab"));
+    assert(!strcmp(plot_label(23,0xabcdef,"").text,"X !00abcdef "));
+    assert(!plot_label(24,42,"Lab").text[0]);
 }
