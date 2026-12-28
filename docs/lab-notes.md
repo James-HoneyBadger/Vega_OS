@@ -278,3 +278,62 @@ is ready for a hobby release on Vega; VNC/alternate video remain
 experimental, no-SD and combined RAM stress are not claimed passed.
 No tag or public release created. Exact artifacts and logs retained
 privately on Mac Studio.
+
+### 2026-12-19: 1.1 development start
+
+Isolated development/1.1 worktree from v1.0.0. First increment adds local
+PILOT .PIL save/load: 8.3 names, exclusive create, staged bounded source
+validation, LF/CRLF support, input-wait exclusion and no remote entry.
+Host full regression suite passed including round-trip execution, refusal
+to overwrite, malformed/oversize input preserving the current program,
+full 24 × 63-character source, empty files and waiting-session refusal.
+No hardware flashed; standard and diagnostic target CI still pending.
+
+
+## 2026-12-27 — Vega II PILOT mixed-case regression (1.1)
+
+On Vega II, the operator entered lowercase \`t:vega test\` and \`/run\`;
+uppercase \`/RUN\` then failed at the retained lowercase instruction. Saving
+and loading \`T.PIL\` each returned OK on the physical SD card. No claim of
+successful execution of the saved program on that build.
+
+The 1.1 fix accepts mixed-case opcodes, variable and label names, console
+commands and SD command keywords without converting literal text, input
+answers, match strings or saved source. Runtime errors now include source
+line and cause. Full host make test passed on Dreadnought with explicit Xcode
+SDK and deployment target; 28 PILOT cases plus mixed-case console command
+checks and persistence tests passed. Standard and diagnostic firmware CI and
+physical retest of the new candidate remain required. Vega I and 1.0 unchanged.
+
+### Vega II corrected 1.1 candidate — 2026-12-27
+
+Commit 7d156b591d97ad58600017ea9be98da763ea7dc1: standard CI
+52198304474 and diagnostic CI 52198307095 passed. Exact standard
+application was written at 0x10000 after verification of the previous
+application and device identity; independent flash verification and
+boot log passed. Bootloader and SD contents preserved. Owner confirmed
+that the saved T.PIL ran after lowercase /load and /run on the fixed
+candidate. Earlier physical save/load and boot/display/input acceptance
+are recorded separately. Native core, Burrows lifecycle, graphics,
+Life stripe, Reversi, TesseraGrid engine, pointer, memory, PILOT session,
+PILOT files and Unix shell host tests all reran successfully.
+Remaining acceptance: local native application interaction and exit,
+repeat launch resource checks, Notes and failed PILOT load preservation.
+Physical interaction requires the operator; no claim of hardware pass
+for those remaining checks. Vega I untouched. No release published.
+
+### Vega II native application acceptance — 2026-12-27
+
+Owner confirmed all five additional physical checks on the corrected
+standard 1.1 image: TesseraGrid run/pause/resume/exit; Paint keyboard
+and mouse drawing, color change and exit; Reversi moves, restart and
+exit; new Notes file saved and viewed; Burrows repeated graphical
+launches and return without crash. This is operator-reported physical
+evidence, not automated remote observation. Combined with the earlier
+PILOT saved-program execution, verified application flash, successful
+boot, both CI builds and host regression passes, the standard 1.1
+native application acceptance checklist is complete on Vega II.
+No new failed-load preservation, measured memory endurance, cold boot
+without SD or experimental VNC acceptance is claimed. Failed-load
+preservation is covered by host tests. No public release or tag created;
+Vega I and existing golden release untouched.

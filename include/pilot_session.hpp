@@ -19,11 +19,12 @@ bool active_=false, waiting_=false;
 const char* reply=nullptr;
 char strings[26][15]{};
 static void copy(char *d,const char *s) { while ((*d++=*s++)) {} }
+static char upper(char c) { return c>='a' && c<='z' ? char(c-'a'+'A') : c; }
 static int equal(const char *a,const char *b) {
-    while (*a && *a==*b) { ++a; ++b; }
-    return *a==*b;
+    while (*a && upper(*a)==upper(*b)) { ++a; ++b; }
+    return upper(*a)==upper(*b);
 }
-static int idx(char c) { return c>='A' && c<='Z' ? c-'A' : -1; }
+static int idx(char c) { c=upper(c); return c>='A' && c<='Z' ? c-'A' : -1; }
 static int digit(char c) { return c>='0' && c<='9' ? c-'0' : -1; }
 static void number(Console *c,unsigned n) {
     char s[3]; unsigned tens=0;
@@ -42,7 +43,7 @@ int operand(const char **p) {
 }
 int label(char name) {
     for(unsigned i=0;i<count;++i)
-        if(program[i][0]=='%' && program[i][1]==name && program[i][2]==':') return (int)i;
+        if(program[i][0]=='%' && upper(program[i][1])==upper(name) && program[i][2]==':') return (int)i;
     return -1;
 }
 int match(const char *p) {
@@ -56,22 +57,30 @@ int match(const char *p) {
     return 0;
 }
 void execute(Console *c) {
+    const char* why="invalid instruction";
     while(budget<4096) {
         ++budget;
         if(pc>=count) goto end;
         const char *p=program[pc++];
-        if(*p=='%') { if(idx(p[1])<0 || p[2]!=':') goto bad; p+=3; if(!*p) continue; }
-        char op=*p++;
+        if(*p=='%') {
+            why="expected label %A:";
+            if(idx(p[1])<0 || p[2]!=':') goto bad;
+            p+=3; if(!*p) continue;
+        }
+        char op=upper(*p++);
+        why="expected instruction followed by :";
         if(*p++!=':') goto bad;
         while(op=='Y' || op=='N') {
             if(matched!=(unsigned)(op=='Y')) { op=0; break; }
+            why="expected instruction after Y: or N:";
             if(!*p) goto bad;
-            op=*p++; if(*p++!=':') goto bad;
+            op=upper(*p++); if(*p++!=':') goto bad;
         }
         if(!op) continue;
         int i,a,b,target; char oper;
         switch(op) {
         case 'T':
+            why="invalid # or $ variable in text";
             while(*p) {
                 if(*p=='#') { ++p; i=idx(*p); if(i<0) goto bad; ++p; number(c,vars[i]); }
                 else if(*p=='$') { ++p; i=idx(*p); if(i<0) goto bad; ++p; c->out(strings[i]); }
@@ -79,6 +88,7 @@ void execute(Console *c) {
             }
             c->out("\r\n"); break;
         case 'A':
+            why="expected A:, A:#A or A:$A";
             i=-1;
             if(*p) { if((*p!='#' && *p!='$') || (i=idx(p[1]))<0 || p[2]) goto bad; }
             if(!reply) { --pc; --budget; waiting_=true; c->out("? "); return; }
@@ -88,6 +98,7 @@ void execute(Console *c) {
                 strings[i][j]=0; break;
             }
             if(i>=0) {
+                why="expected numeric answer 0-99";
                 a=digit(input[0]); if(a<0) goto bad;
                 if(input[1]) { b=digit(input[1]); if(b<0 || input[2]) goto bad; a=a*10+b; }
                 vars[i]=(unsigned)a;
@@ -98,16 +109,24 @@ void execute(Console *c) {
             break;
         case 'M': matched=(unsigned)match(p); break;
         case 'B': case 'Z':
+            why="expected one variable A-Z";
             i=idx(*p); if(i<0 || p[1]) goto bad;
             vars[i]=op=='Z'?0:(vars[i]==99?0:vars[i]+1); break;
         case 'J': case 'U':
-            if(idx(*p)<0 || p[1] || (target=label(*p))<0) goto bad;
-            if(op=='U') { if(depth==DEPTH) goto bad; returns[depth++]=pc; }
+            why="expected one label A-Z";
+            if(idx(*p)<0 || p[1]) goto bad;
+            why="jump label not found";
+            if((target=label(*p))<0) goto bad;
+            if(op=='U') { why="subroutine nesting limit"; if(depth==DEPTH) goto bad; returns[depth++]=pc; }
             pc=(unsigned)target; break;
         case 'R':
-            if(*p || !depth) goto bad;
+            why="R: takes no operand";
+            if(*p) goto bad;
+            why="return without matching U:";
+            if(!depth) goto bad;
             pc=returns[--depth]; break;
         case 'C':
+            why="expected assignment C:A=number or expression";
             i=idx(*p); if(i<0 || p[1]!='=') goto bad; p+=2;
             a=operand(&p); if(a<0) goto bad;
             if(*p) {
@@ -116,13 +135,14 @@ void execute(Console *c) {
                 else if(oper=='-') a+=100-b;
                 else if(oper=='*') a*=b;
                 else if(oper=='/') {
-                    if(!b) { c->out("DIVISION BY ZERO\r\n"); goto done; }
+                    if(!b) { why="DIVISION BY ZERO"; goto bad; }
                     int q=0; while(a>=b) { a-=b; ++q; } a=q;
                 } else goto bad;
             }
             while(a>=100) a-=100;
             vars[i]=(unsigned)a; break;
         case 'X':
+            why="expected comparison X:A=number, < or >";
             a=operand(&p); if(a<0 || !*p) goto bad;
             oper=*p++; b=operand(&p); if(b<0 || *p) goto bad;
             if(oper=='=') matched=a==b;
@@ -131,18 +151,22 @@ void execute(Console *c) {
             else goto bad;
             break;
         case 'Q':
+            why="expected Q:01 through Q:99";
             a=digit(p[0]); if(a<0) goto bad;
             b=digit(p[1]); if(b<0 || p[2]) goto bad;
             a=a*10+b; if(!a) goto bad;
             do { seed=(seed>>1)^((seed&1)?0xb8:0); } while(seed>(unsigned)a);
             vars[25]=seed-1; break;
         case 'E': goto end;
-        default: goto bad;
+        default: why="unknown instruction"; goto bad;
         }
     }
     c->out("[STEP LIMIT]\r\n"); goto done;
 bad:
-    c->out("[PILOT ERROR]\r\n"); goto done;
+    c->out("[PILOT ERROR] Line ");
+    if(pc<10) { char line[2]={char('0'+pc),0}; c->out(line); }
+    else number(c,pc);
+    c->out(": "); c->out(why); c->out("\r\n"); goto done;
 end:
     c->out("[END]\r\n");
 done:
@@ -152,13 +176,28 @@ public:
     using Output=void(*)(const char*);
     bool active() const {return active_;}
     bool waiting() const {return waiting_;}
+    static constexpr unsigned max_lines=LINES, line_width=WIDTH;
+    unsigned source_count() const {return count;}
+    const char* source_line(unsigned n) const {return n<count?program[n]:nullptr;}
+    // Validate every line before touching the current program.
+    bool replace_source(const char (&lines)[LINES][WIDTH],unsigned n){
+        if(!active_||waiting_||n>LINES)return false;
+        for(unsigned i=0;i<n;++i){
+            unsigned j=0;
+            for(;j<WIDTH&&lines[i][j];++j)
+                if((unsigned char)lines[i][j]<32||(unsigned char)lines[i][j]>126)return false;
+            if(j==0||j==WIDTH)return false;
+        }
+        for(unsigned i=0;i<n;++i)copy(program[i],lines[i]);
+        count=n;return true;
+    }
     void cancel(){active_=waiting_=false;reply=nullptr;count=0;}
     // Input is supplied by the owning console, not by a blocking device read.
     bool submit(const char* line,Output out) {
         if(!line||!out)return false;
         Console c={out};
         if(!active_) {
-            if(!equal(line,"PILOT")&&!equal(line,"pilot"))return false;
+            if(!equal(line,"PILOT"))return false;
             count=0;active_=true;
             out("HB PILOT 1.0 | /RUN /LIST /NEW /DROP /QUIT\r\nPILOT> ");
             return true;
