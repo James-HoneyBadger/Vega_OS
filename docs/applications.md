@@ -54,3 +54,20 @@ Existing TesseraGrid and green console behavior should remain unchanged.
 BURROWS or STARTX opens a keyboard-driven graphical launcher that adapts to the actual drawable viewport (minimum 320x180). Paint likewise adapts its existing sketchpad layout (minimum 320x232). SYS and MEM report VGA signal and drawable dimensions separately. Tab/WASD selects an application, Enter or 1-6 launches it, and Esc returns to the shell. One foreground application at a time; graphical apps return to Burrows when closed, and text-only tiles wait for Esc before returning so their output stays readable. The selected tile is retained. Apps started at the shell return to the shell. This is not a window manager. Candidate return behavior requires physical retest.
 
 REVERSI is a native two-player graphical board game, with legal-move hints, scores, passing and restart. The rule engine has host tests. Local console only; hardware testing pending.
+
+## 2.0 development application catalog
+
+Burrows now has four pages of actual built-in apps and utilities: core
+applications, programming/file previews, productivity/system resources,
+and communications. Press P/N or click the page controls to change page;
+1–6 selects the local tile, Tab/WASD also navigates across pages. Calculator,
+Calendar, Notes, VIEW, HEX and peer tools ask for arguments. PILOT /QUIT or
+Esc returns to Burrows. The shell `APPS` list is generated from the same registry.
+
+New first increment: CLOCK, CONTACTS, SHEET, LINK and TCPTERM. Contacts and
+worksheets store bounded data on SD using explicit CSV save-as/load; read errors
+leave the active data intact. The clock shows UTC only when set. Link center
+is a local interface to existing authenticated TLS remote and USB pairing
+functions; TCPTERM is a separate same-LAN plaintext line client. This is
+source implementation, not yet hardware-qualified. The remaining app suite
+is tracked in [the 2.0 roadmap](ROADMAP_2_0.md).

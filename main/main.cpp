@@ -10,6 +10,9 @@
 #include "remote.hpp"
 #include "psram_lab.hpp"
 #include "native_apps.hpp"
+#include "local_input.hpp"
+#include "productivity_apps.hpp"
+#include "peer_terminal.hpp"
 #include "pilot_session.hpp"
 #include "pilot_files.hpp"
 #include "unix_shell.hpp"
@@ -128,13 +131,49 @@ static void execute(char* line,bool remote=false) {
     if(unix_shell.run(line,sd_ok,shell_out,nullptr,shell_yield))return;
     // Local-only network probes and desktop; remote SYS/IP remain available.
     if(!remote&&network_tool(line,out))return;
+    if(!remote&&run_peer_terminal(line,term))return;
+    if(!remote&&!strcasecmp(line,"LINK")){
+        vega::LocalInput input(term);char choice[12];
+        out("VEGA LINK CENTER\r\nTrusted LAN and physical USB only.\r\n");
+        for(;;){
+            out("1 Remote status  2 USB pairing  3 Enable remote\r\n4 Disable remote  5 Wi-Fi status  6 Host client help\r\nEsc or Q returns.\r\n");
+            auto result=input.read("LINK> ",choice,sizeof choice);
+            if(result==vega::LineResult::cancelled)break;
+            if(result!=vega::LineResult::ok)continue;
+            if(!strcasecmp(choice,"Q"))break;
+            const char* op=nullptr;
+            if(!strcmp(choice,"1"))op="REMOTE";
+            else if(!strcmp(choice,"2"))op="REMOTE USB";
+            else if(!strcmp(choice,"3"))op="REMOTE ON";
+            else if(!strcmp(choice,"4"))op="REMOTE OFF";
+            else if(!strcmp(choice,"5"))op="WIFI STATUS";
+            else if(!strcmp(choice,"6"))out("Host: tools/vega_remote.py and vega_pair_usb.py.\r\nSee docs/remote.md in the install kit.\r\nAuthenticated TLS console, GET/PUT SD files (64 KiB).\r\nTCPTERM is a separate plaintext LAN text client.\r\n");
+            if(op){char cmd[32];snprintf(cmd,sizeof cmd,"%s",op);execute(cmd,false);}
+        }
+        return;
+    }
     if(!remote&&bluetooth_command(line,out))return;
     if(!remote&&(!strcasecmp(line,"BURROWS")||!strcasecmp(line,"STARTX"))){
         vega::run_burrows_session(
             [&](int& selected){return run_burrows(display,term,sd_ok,selected);},
-            [&](const char* app){
-                char command[32];snprintf(command,sizeof command,"%s",app);
+            [&](const vega::BurrowsApp& app){
+                char command[192];vega::LocalInput input(term);
+                if(app.argument){
+                    char arg[160];
+                    if(input.read(app.argument,arg,sizeof arg)!=vega::LineResult::ok)return false;
+                    if(!*arg){out("No argument entered.\r\n");return false;}
+                    snprintf(command,sizeof command,"%s %s",app.command,arg);
+                }else snprintf(command,sizeof command,"%s",app.command);
                 execute(command,false);
+                // PILOT normally owns the shell prompt. Keep that ownership
+                // here too, until /QUIT or Esc returns control to Burrows.
+                while(pilot.active()){
+                    char source[192];auto result=input.read("",source,sizeof source);
+                    if(result==vega::LineResult::cancelled){pilot.cancel();break;}
+                    if(result==vega::LineResult::too_long){out(pilot.waiting()?"? ":"PILOT> ");continue;}
+                    execute(source,false);
+                }
+                return true;
             },
             [&]{
                 out("\r\nPress Esc to return to Burrows.\r\n");
@@ -167,6 +206,7 @@ static void execute(char* line,bool remote=false) {
     }
     if(remote_command(line,out))return;
     if(run_native_app(line,sd_ok,display,term)) return;
+    if(!remote&&run_productivity_app(line,sd_ok,term))return;
     if(theme_command(line,term))return;
     if(!strcmp(line,"HELP")) out("HELP  VER  MEM  DIR  BOOT  HELLO  CLS  REBOOT  PILOT  TESSERA  SYS  WIFI  IP\r\nPSRAM  PSRAM TEST  HIMEM  HIMEM TEST  APPS  SPLASH  HEADER  CHIME  THEME  REMOTE\r\nUnix-style commands: man, ls, cd, pwd, cat, cp, grep...\r\nLocal network: ifconfig, netstat, nslookup HOST, tcpcheck IPv4 PORT, uptime\r\nDesktop: BURROWS or STARTX | MOUSE | BT HELP\r\nHBLIFE HEX: fixed-edge Life stripe\r\n");
     else if(!strcmp(line,"WIFI")) out("WIFI SCAN | CONNECT | LEGACY | STATUS | ON | OFF | FORGET\r\n");
@@ -178,7 +218,7 @@ static void execute(char* line,bool remote=false) {
     else if(!strcmp(line,"WIFI OFF")) {remote_command("REMOTE OFF",out);wifi_off(out);}
     else if(!strcmp(line,"WIFI STATUS")||!strcmp(line,"IP")) wifi_status(out);
     else if(!strcmp(line,"SYS")) {out("Vega/OS: VGA, PS/2 keyboard, SD, TesseraGrid, Wi-Fi lab\r\n");print_info();wifi_status(out);out("Audio: startup chime (experimental).\r\n");out(vega::mouse_ready()?"PS/2 mouse: detected\r\n":"PS/2 mouse: not detected\r\n");bluetooth_status(out);}
-    else if(!strcmp(line,"VER")) out("Vega/OS 1.1.0 | ESP32 | Honey Badger Universe LLC\r\n");
+    else if(!strcmp(line,"VER")) out("Vega/OS 2.0.0-dev | ESP32 | Honey Badger Universe LLC\r\n");
     else if(!strcmp(line,"MOUSE")) out(vega::mouse_ready()?"PS/2 mouse detected; try BURROWS or PAINT.\r\n":"PS/2 mouse not detected; connect while powered off and reboot.\r\n");
     else if(!strcmp(line,"CHIME")) play_startup_chime();
     else if(!strcmp(line,"HEADER")) show_boot_header(display,term);
@@ -246,7 +286,7 @@ extern "C" void app_main() {
     out("VEGA | DIAGNOSTIC / PROTOTYPING\r\n");
     out("Type DIAG for hardware status or DIAG HELP for tests.\r\n");
 #endif
-    out("Type HELP or man for commands.\r\n\r\n");
+    out("Type STARTX for all apps, HELP or man for commands.\r\n\r\n");
     prompt();
     vega::memory_log("shell ready");
     char line[192]{};

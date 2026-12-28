@@ -3,22 +3,25 @@
 #include <cassert>
 #include <cstring>
 int main(){
-    int picks=0, launches=0, pauses=0;
-    vega::run_burrows_session([&](int& selected)->const vega::BurrowsApp* {
-        assert(selected==(picks?((picks-1)%vega::burrows_count):0));
-        if(picks==120)return nullptr;
-        selected=picks++%vega::burrows_count;
-        return &vega::burrows_apps[selected];
-    },[&](const char* cmd){
-        assert(!strcmp(cmd,vega::burrows_apps[launches%vega::burrows_count].command));
-        ++launches;
-    },[&]{
-        int index=(launches-1)%vega::burrows_count;
-        assert(index==2||index==3||index==4);
-        ++pauses;
-    });
-    assert(picks==120&&launches==120&&pauses==60);
-    // Esc at the launcher must not launch or pause.
-    vega::run_burrows_session([](int&)->const vega::BurrowsApp*{return nullptr;},
-        [](const char*){assert(false);},[]{assert(false);});
+    using namespace vega;
+    const char* required[]={"TESSERA","PAINT","FILES","SYS","CALENDAR","REVERSI","PILOT","CALC","NOTES","VIEW","HEX","CLOCK","CONTACTS","SHEET","MEM","PSRAM","HIMEM","APPS","LINK","WIFI CONNECT","NETSTAT","NSLOOKUP","TCPCHECK","TCPTERM"};
+    for(auto command:required){int found=0;for(auto& app:burrows_apps)if(!strcmp(command,app.command))++found;assert(found==1);}
+    for(int i=0;i<burrows_count;++i){
+        assert(burrows_index(burrows_page(i),i%burrows_page_size)==i);
+        assert(burrows_step(burrows_step(i,1),-1)==i);
+        assert(burrows_turn_page(burrows_turn_page(i,1),-1)==i);
+    }
+    assert(burrows_index(-1,0)==-1&&burrows_index(0,-1)==-1&&burrows_index(0,6)==-1&&burrows_index(burrows_pages,0)==-1);
+    int picks=0, launches=0, pauses=0, expected=0;
+    run_burrows_session([&](int& selected)->const BurrowsApp* {
+        assert(selected==(picks?((picks-1)%burrows_count):0));
+        if(picks==burrows_count*20)return nullptr;
+        selected=picks++%burrows_count;return &burrows_apps[selected];
+    },[&](const BurrowsApp& app){
+        assert(&app==&burrows_apps[launches%burrows_count]);
+        bool ok=++launches%5!=0;if(ok&&app.text_output)++expected;return ok;
+    },[&]{++pauses;});
+    assert(picks==burrows_count*20&&launches==picks&&pauses==expected);
+    run_burrows_session([](int&)->const BurrowsApp*{return nullptr;},
+        [](const BurrowsApp&){assert(false);return false;},[]{assert(false);});
 }

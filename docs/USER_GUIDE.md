@@ -132,3 +132,11 @@ and not every local interactive app operates remotely.
 
 [Technical guide](TECHNICAL_GUIDE.md) | [Lab notes](lab-notes.md) |
 [Roadmap](roadmap.md).
+
+## 2.0 development desktop and examples
+
+STARTX opens all four pages. P/N changes page; Esc exits. View APPS for the
+complete command list. To try the preloaded samples, load DEMO.PIL from PILOT,
+CONTACT.CSV from CONTACTS, or SHEET.CSV from SHEET. Save under a new filename.
+The local Link center provides optional network and paired host access; see
+[install images](INSTALL_IMAGES.md) and [2.0 roadmap](ROADMAP_2_0.md).

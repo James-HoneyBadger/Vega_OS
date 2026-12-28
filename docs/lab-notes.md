@@ -337,3 +337,14 @@ No new failed-load preservation, measured memory endurance, cold boot
 without SD or experimental VNC acceptance is claimed. Failed-load
 preservation is covered by host tests. No public release or tag created;
 Vega I and existing golden release untouched.
+
+## 2026-12-27 — 2.0 development, first increment
+
+Created a separate development/2.0 worktree from the merged 1.1 release.
+No device flash or changes to 1.1. Added a single 24-entry registry with
+four Burrows pages and argument prompts, corrected desktop PILOT lifecycle,
+CLOCK, CONTACTS, SHEET, LINK and TCPTERM. Added deterministic blank-device
+flash image and FAT32/MBR system-card image tooling. Full Mac host make test
+passed, including the new productivity, peer endpoint/subnet, launcher
+lifecycle and install-image layout tests. Firmware build, actual filesystem
+image round-trip, VGA and device application acceptance are pending.

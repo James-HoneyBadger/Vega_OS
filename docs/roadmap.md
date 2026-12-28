@@ -81,3 +81,10 @@ an independently built candidate is approved for flashing. No new board.
 VNC remains optional diagnostic work. Full multitasking, new platforms,
 Bluetooth and web browsing are outside the 1.1 target. The first feature
 is development only until actual target CI and physical tests pass.
+
+## 2.0 — loaded standalone system
+
+The proposed 1.2 increment is expanded into 2.0 on `development/2.0`.
+See [2.0 roadmap](ROADMAP_2_0.md) and [installation images](INSTALL_IMAGES.md).
+Preserve the 1.1 release and Vega I; develop and qualify on Vega II only with
+explicit approval for any flash operation.

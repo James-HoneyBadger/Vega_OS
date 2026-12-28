@@ -1,0 +1,4 @@
+cell,expression
+A1,12
+B1,34
+C1,=A1*B1

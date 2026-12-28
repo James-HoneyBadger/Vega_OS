@@ -48,3 +48,16 @@ jobs:
             build/partition_table/partition-table.bin
             build/flasher_args.json
           if-no-files-found: error
+      - name: Build fresh-install images (development)
+        if: ${{ inputs.profile != 'diagnostic' && (inputs.video_profile == 'classic' || !inputs.video_profile) }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dosfstools mtools
+          python3 tools/build_install_images.py --build build --out install-images
+      - name: Upload install kit
+        if: ${{ inputs.profile != 'diagnostic' && (inputs.video_profile == 'classic' || !inputs.video_profile) }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: vega-install-images
+          path: install-images/
+          if-no-files-found: error
