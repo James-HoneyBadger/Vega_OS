@@ -43,6 +43,11 @@ preserved. This is not the separate next-generation Vega2/OS hardware plan.
   to match GitHub artifact upload behavior. The earlier image payloads were
   verified, but its hidden .component_hash was omitted by artifact upload.
 
+## HB Mesh (first source increment; hardware acceptance pending)
+
+- Native Burrows and shell client for an external Wi-Fi Meshtastic radio on the trusted local subnet: direct/channel text, bounded node directory, sync, heartbeat and disconnect. No new listener or radio reconfiguration.
+- Host protocol tests and firmware CI required; physical Vega II qualification needs a compatible radio and explicit flashing approval. See [HB Mesh](HB_MESH.md). Graphical conversations, opt-in history, telemetry, plotting, HB Link and verified UART remain follow-up work.
+
 ## Remaining development priorities
 
 | Area | 2.0 work | Acceptance |

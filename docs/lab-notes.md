@@ -390,3 +390,15 @@ indicator; both profiles must rebuild before reporting target success.
   adapter with malformed/incorrect result tests; 35 desktop tiles.
 - Entire Mac host suite passed before additional smoke cases, no board or
   golden release changed. Firmware build and physical qualification pending.
+
+## 2026-12-27 — HB Mesh initial source
+
+- Portable host suite passed on Mac Studio with `make HOST_OS=Linux test`; native Mac Keychain helper compile failed before tests. New mesh codec and launcher tests passed. Firmware build and hardware RF qualification pending; no device flashed.
+
+## 2026-12-27 — HB Mesh telemetry and shared-position plot
+
+Expanded the native local TCP client on feature/hb-mesh-2.0. Added bounded node/channel metrics, decoded POSITION_APP and TELEMETRY_APP, local status and sensor views and a relative opt-in shared-position grid. No automatic location requests, bridging, radio configuration, persistent history or Internet listener. Verified extended codec fixtures and make HOST_OS=Linux test on Mac Studio (exit 0). Firmware CI and physical radio interoperability remain pending. No flash; Vega I and 1.1 untouched.
+
+## 2026-12-28 — HB Mesh plot qualification
+
+Firmware CI 52224044883 caught a missing map legend format argument. Moved the bounded relative plotting and label formatting into the portable codec library; host tests now cover empty/single/overlapping/antimeridian cases, invalid input and labels. Dedicated codec/plot tests and the full portable host suite passed. Prior Meshtastic Python 2.7.11 protobuf interoperability cross-check passed; no radios or boards contacted. New firmware CI pending.

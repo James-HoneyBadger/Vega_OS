@@ -39,6 +39,8 @@ test:
 	python3 tests/vega_hb_link_test.py
 	$(CXX) -std=c++17 -Wall -Wextra -Werror -Iinclude tests/peer_console_test.cpp -o .host-build/peer_console_test
 	.host-build/peer_console_test
+	$(CXX) -std=c++17 -Wall -Wextra -Werror -Iinclude src/hb_mesh.cpp tests/hb_mesh_test.cpp -o .host-build/hb_mesh_test
+	.host-build/hb_mesh_test
 	PYTHONDONTWRITEBYTECODE=1 python3 tests/install_images_test.py
 
 	$(CXX) -std=c++17 -Wall -Wextra -Werror -Iinclude src/unix_shell.cpp tests/unix_shell_test.cpp -o .host-build/unix_shell_test

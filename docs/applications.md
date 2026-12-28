@@ -71,3 +71,7 @@ is a local interface to existing authenticated TLS remote and USB pairing
 functions; TCPTERM is a separate same-LAN plaintext line client. This is
 source implementation, not yet hardware-qualified. The remaining app suite
 is tracked in [the 2.0 roadmap](ROADMAP_2_0.md).
+
+### HB Mesh (2.0 development)
+
+Launch HB Mesh from Burrows or use `MESH IPv4` for a trusted-LAN Meshtastic radio. See [setup, commands and qualification limits](HB_MESH.md).

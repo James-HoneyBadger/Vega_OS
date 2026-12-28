@@ -17,6 +17,7 @@
 #include "local_input.hpp"
 #include "productivity_apps.hpp"
 #include "peer_terminal.hpp"
+#include "hb_mesh_app.hpp"
 #include "pilot_session.hpp"
 #include "pilot_files.hpp"
 #include "unix_shell.hpp"
@@ -137,6 +138,7 @@ static void execute(char* line,bool remote=false) {
     // Local-only network probes and desktop; remote SYS/IP remain available.
     if(!remote&&network_tool(line,out))return;
     if(!remote&&run_peer_terminal(line,term))return;
+    if(!remote&&run_hb_mesh(line,term))return;
     if(!remote&&!strcasecmp(line,"LINK")){
         vega::LocalInput input(term);char choice[12];
         out("VEGA LINK CENTER\r\nTrusted LAN and physical USB only.\r\n");
@@ -214,7 +216,7 @@ static void execute(char* line,bool remote=false) {
     if(run_native_app(line,sd_ok,display,term)) return;
     if(!remote&&(run_productivity_app(line,sd_ok,term)||run_workspace_app(line,sd_ok,display,term)||run_media_app(line,sd_ok,display,term)||run_arcade_app(line,display,term)))return;
     if(theme_command(line,term))return;
-    if(!strcmp(line,"HELP")) out("HELP  VER  MEM  DIR  BOOT  HELLO  CLS  REBOOT  PILOT  TESSERA  SYS  WIFI  IP\r\nPSRAM  PSRAM TEST  HIMEM  HIMEM TEST  APPS  SPLASH  HEADER  CHIME  THEME  REMOTE\r\nUnix-style commands: man, ls, cd, pwd, cat, cp, grep...\r\nLocal network: ifconfig, netstat, nslookup HOST, tcpcheck IPv4 PORT, uptime\r\nDesktop: BURROWS or STARTX | MOUSE | BT HELP\r\nHBLIFE HEX: fixed-edge Life stripe\r\n");
+    if(!strcmp(line,"HELP")) out("HELP  VER  MEM  DIR  BOOT  HELLO  CLS  REBOOT  PILOT  TESSERA  SYS  WIFI  IP\r\nPSRAM  PSRAM TEST  HIMEM  HIMEM TEST  APPS  SPLASH  HEADER  CHIME  THEME  REMOTE\r\nUnix-style commands: man, ls, cd, pwd, cat, cp, grep...\r\nLocal network: ifconfig, netstat, nslookup HOST, tcpcheck IPv4 PORT, uptime; MESH IPv4\r\nDesktop: BURROWS or STARTX | MOUSE | BT HELP\r\nHBLIFE HEX: fixed-edge Life stripe\r\n");
     else if(!strcmp(line,"WIFI")) out("WIFI SCAN | CONNECT | LEGACY | STATUS | ON | OFF | FORGET\r\n");
     else if(!strcmp(line,"WIFI SCAN")) wifi_scan(out);
     else if(!strcmp(line,"WIFI CONNECT")) {remote_command("REMOTE OFF",out);connect_prompt(false);}
