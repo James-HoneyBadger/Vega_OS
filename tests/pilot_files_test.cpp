@@ -43,5 +43,10 @@ int main(){
     p.submit("/ABORT",out);
     put("");assert(vega::pilot_load(p,dir,"BAD.PIL")==R::ok);assert(p.source_count()==0);
     assert(vega::pilot_save(p,dir,"EMPTY.PIL")==R::ok);
+    p.submit("/new",out);p.submit("t:vega test",out);p.submit("T:VEGA TEST",out);p.submit("e:",out);
+    assert(vega::pilot_save(p,dir,"mixed.pil")==R::ok);
+    p.submit("/NEW",out);assert(vega::pilot_load(p,dir,"mixed.pil")==R::ok);
+    assert(p.source_count()==3&&std::string(p.source_line(0))=="t:vega test"&&std::string(p.source_line(1))=="T:VEGA TEST");
+    output.clear();p.submit("/run",out);assert(output.find("vega test\r\nVEGA TEST\r\n[END]")!=std::string::npos);
     fs::remove_all(dir);
 }

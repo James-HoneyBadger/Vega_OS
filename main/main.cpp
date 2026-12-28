@@ -104,11 +104,11 @@ static void connect_prompt(bool legacy) {
 static void execute(char* line,bool remote=false) {
     // PILOT belongs only to the local keyboard; remote shell cannot inject source or answers.
     if(!remote && pilot.active()&&!pilot.waiting()){
-        if(!strcmp(line,"/SAVE")||!strcmp(line,"/LOAD")||
-           !strncmp(line,"/SAVE ",6)||!strncmp(line,"/LOAD ",6)){
+        if(!strcasecmp(line,"/SAVE")||!strcasecmp(line,"/LOAD")||
+           !strncasecmp(line,"/SAVE ",6)||!strncasecmp(line,"/LOAD ",6)){
             if(!sd_ok)out("SD unavailable.\r\n");
             else {
-                bool save=line[1]=='S';
+                bool save=line[1]=='S'||line[1]=='s';
                 const char* name=line+5;while(*name==' ')++name;
                 out(vega::pilot_file_message(save?
                     vega::pilot_save(pilot,"/sd/VEGA/DATA",name):
@@ -116,7 +116,7 @@ static void execute(char* line,bool remote=false) {
             }
             out("PILOT> ");return;
         }
-        if(!strcmp(line,"/HELP")){
+        if(!strcasecmp(line,"/HELP")){
             out("/RUN /LIST /NEW /DROP /ABORT /QUIT\r\n/SAVE NAME.PIL (new only)  /LOAD NAME.PIL\r\nPILOT> ");return;
         }
     }

@@ -290,3 +290,19 @@ Host full regression suite passed including round-trip execution, refusal
 to overwrite, malformed/oversize input preserving the current program,
 full 24 × 63-character source, empty files and waiting-session refusal.
 No hardware flashed; standard and diagnostic target CI still pending.
+
+
+## 2026-12-27 — Vega II PILOT mixed-case regression (1.1)
+
+On Vega II, the operator entered lowercase \`t:vega test\` and \`/run\`;
+uppercase \`/RUN\` then failed at the retained lowercase instruction. Saving
+and loading \`T.PIL\` each returned OK on the physical SD card. No claim of
+successful execution of the saved program on that build.
+
+The 1.1 fix accepts mixed-case opcodes, variable and label names, console
+commands and SD command keywords without converting literal text, input
+answers, match strings or saved source. Runtime errors now include source
+line and cause. Full host make test passed on Dreadnought with explicit Xcode
+SDK and deployment target; 28 PILOT cases plus mixed-case console command
+checks and persistence tests passed. Standard and diagnostic firmware CI and
+physical retest of the new candidate remain required. Vega I and 1.0 unchanged.
