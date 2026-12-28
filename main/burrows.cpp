@@ -26,7 +26,8 @@ void draw(fabgl::Canvas& c,const vega::DesktopLayout& l,int selected,bool sd){
     box(c,0,0,l.width,26,C::Blue,C::BrightWhite);constexpr const char* groups[]={"BURROWS / ESSENTIALS","BURROWS / PROGRAMS","BURROWS / PRODUCTIVITY","BURROWS / COMMUNICATIONS"};
     static_assert(sizeof groups/sizeof groups[0]==vega::burrows_pages,"Update desktop page headings");
     text(c,8,5,groups[vega::burrows_page(selected)]);
-    char page[16];snprintf(page,sizeof page,"P %d/%d N",vega::burrows_page(selected)+1,vega::burrows_pages);
+    static_assert(vega::burrows_pages<10,"Use wider page indicator when adding more pages");
+    char page[]="P 1/1 N";page[2]=char('1'+vega::burrows_page(selected));page[4]=char('0'+vega::burrows_pages);
     text(c,l.width-80,5,page);
     for(int slot=0;slot<vega::burrows_page_size;++slot){
         int i=vega::burrows_index(vega::burrows_page(selected),slot);if(i<0)break;

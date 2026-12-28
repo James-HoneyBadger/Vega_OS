@@ -348,3 +348,8 @@ flash image and FAT32/MBR system-card image tooling. Full Mac host make test
 passed, including the new productivity, peer endpoint/subnet, launcher
 lifecycle and install-image layout tests. Firmware build, actual filesystem
 image round-trip, VGA and device application acceptance are pending.
+
+Initial standard and diagnostic CI 52202857615 / 52202860291 passed host
+regressions but ESP-IDF failed on the Burrows page number format-truncation
+warning. Replaced formatted integer output with a bounded single-digit page
+indicator; both profiles must rebuild before reporting target success.
