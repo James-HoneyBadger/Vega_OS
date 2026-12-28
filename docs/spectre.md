@@ -114,3 +114,21 @@ Before any flash, qualify standard and headless images, check internal/DMA
 heap before and after, confirm Wi-Fi remains associated, verify the passive
 survey against a controlled AP environment, verify empty/partial surveys and
 CSI stop/expiry. No physical results are claimed for this integration.
+
+
+### BLE profile build qualification
+
+On ESP-IDF 6.1, the original ESP32 SDK forces its host privacy helper on
+even when connection-capable NimBLE roles are disabled. For this optional
+lab profile, central support is compiled to retain the required SMP crypto
+helper and privacy implementation. Vega still exposes only fixed-duration
+passive scanning; it does not call connection, pairing, advertising or
+GATT functions. Size optimization is selected only in this optional profile
+to fit instruction RAM. The normal firmware profile is not changed.
+
+Use the explicit spectre-ble CI dispatch; it produces a separately named
+lab firmware artifact, not a fresh-install image. Keep the 96 KiB internal,
+48 KiB DMA and 16 KiB largest-block startup guards. Compilation success
+does not prove that Vega II has enough live heap to enable BLE; a refusal is
+a valid safe result. During hardware acceptance, confirm no advertising or
+connections, report count and RSSI range, scan timeout/stop and reboot recovery.
