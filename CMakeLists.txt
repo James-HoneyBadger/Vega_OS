@@ -1,4 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
+option(VEGA_SPECTRE_HEADLESS "USB-controlled HB Spectre bench firmware" OFF)
 option(VEGA_DIAGNOSTIC "Vega diagnostic firmware profile" OFF)
 set(VEGA_VIDEO_PROFILE "classic" CACHE STRING "classic, productivity, professional, monochrome")
 set_property(CACHE VEGA_VIDEO_PROFILE PROPERTY STRINGS classic productivity professional monochrome)

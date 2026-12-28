@@ -11,6 +11,7 @@ on:
         options:
           - standard
           - diagnostic
+          - spectre-headless
         default: standard
       video_profile:
         description: Video profile (experimental except classic)
@@ -36,12 +37,14 @@ jobs:
           VIDEO_PROFILE: ${{ inputs.video_profile || 'classic' }}
         run: |
           flag=OFF
+          headless=OFF
           if [ "$PROFILE" = diagnostic ]; then flag=ON; fi
-          docker run --rm -v "$PWD:/project" -w /project espressif/idf:v6.1 bash -c "idf.py -DVEGA_DIAGNOSTIC=$flag -DVEGA_VIDEO_PROFILE=$VIDEO_PROFILE reconfigure && python tools/patch_fabgl.py && idf.py build"
+          if [ "$PROFILE" = spectre-headless ]; then headless=ON; fi
+          docker run --rm -v "$PWD:/project" -w /project espressif/idf:v6.1 bash -c "idf.py -DVEGA_DIAGNOSTIC=$flag -DVEGA_SPECTRE_HEADLESS=$headless -DVEGA_VIDEO_PROFILE=$VIDEO_PROFILE reconfigure && python tools/patch_fabgl.py && idf.py build"
       - name: Upload build output
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ inputs.profile == 'diagnostic' && 'vega-diagnostic-firmware' || 'vega-esp32-firmware' }}${{ inputs.video_profile && inputs.video_profile != 'classic' && format('-{0}', inputs.video_profile) || '' }}
+          name: ${{ inputs.profile == 'spectre-headless' && 'vega-spectre-headless' || inputs.profile == 'diagnostic' && 'vega-diagnostic-firmware' || 'vega-esp32-firmware' }}${{ inputs.video_profile && inputs.video_profile != 'classic' && format('-{0}', inputs.video_profile) || '' }}
           path: |
             build/*.bin
             build/bootloader/bootloader.bin
@@ -49,13 +52,13 @@ jobs:
             build/flasher_args.json
           if-no-files-found: error
       - name: Build fresh-install images (development)
-        if: ${{ inputs.profile != 'diagnostic' && (inputs.video_profile == 'classic' || !inputs.video_profile) }}
+        if: ${{ inputs.profile != 'spectre-headless' && inputs.profile != 'diagnostic' && (inputs.video_profile == 'classic' || !inputs.video_profile) }}
         run: |
           sudo apt-get update
           sudo apt-get install -y dosfstools mtools
           python3 tools/build_install_images.py --build build --out install-images
       - name: Upload install kit
-        if: ${{ inputs.profile != 'diagnostic' && (inputs.video_profile == 'classic' || !inputs.video_profile) }}
+        if: ${{ inputs.profile != 'spectre-headless' && inputs.profile != 'diagnostic' && (inputs.video_profile == 'classic' || !inputs.video_profile) }}
         uses: actions/upload-artifact@v4
         with:
           name: vega-install-images

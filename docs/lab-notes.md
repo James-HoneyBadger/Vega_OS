@@ -390,3 +390,7 @@ indicator; both profiles must rebuild before reporting target success.
   adapter with malformed/incorrect result tests; 35 desktop tiles.
 - Entire Mac host suite passed before additional smoke cases, no board or
   golden release changed. Firmware build and physical qualification pending.
+
+## 2026-12-27 — HB Spectre 2.0 integration
+
+- Portable host suite passed on Mac Studio, including existing CSI engine and new passive survey aggregation. Firmware and hardware qualification pending. No devices flashed.

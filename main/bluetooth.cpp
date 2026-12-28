@@ -14,12 +14,22 @@
 namespace {
 std::atomic<bool> ready{false},scanning{false};
 std::atomic<unsigned> reports{0};
+std::atomic<int> weakest{0},strongest{-128};
 bool started=false;
 void synced(){ready=true;}
 void reset(int){ready=false;scanning=false;}
 void host_task(void*){nimble_port_run();nimble_port_freertos_deinit();}
 int scan_event(ble_gap_event* event,void*){
-    if(event->type==BLE_GAP_EVENT_DISC)++reports;
+    if(event->type==BLE_GAP_EVENT_DISC){
+        const int rssi=event->disc.rssi;
+        // RSSI unavailable is reported as 127. Retain no address or payload.
+        if(rssi<=0&&rssi>=-127){
+            int min=weakest.load(),max=strongest.load();
+            while(rssi<min&&!weakest.compare_exchange_weak(min,rssi)){}
+            while(rssi>max&&!strongest.compare_exchange_weak(max,rssi)){}
+        }
+        ++reports;
+    }
     if(event->type==BLE_GAP_EVENT_DISC_COMPLETE)scanning=false;
     return 0;
 }
@@ -27,8 +37,9 @@ int scan_event(ble_gap_event* event,void*){
 #endif
 void bluetooth_status(VegaOutput out){
 #if CONFIG_BT_NIMBLE_ENABLED
-    char b[100];snprintf(b,sizeof b,"BLE: %s | scan reports: %u\r\n",
+    char b[120];snprintf(b,sizeof b,"BLE: %s | scan reports: %u\r\n",
       scanning?"scanning":ready?"ready":started?"initializing":"off",reports.load());out(b);
+    if(strongest.load()!=-128){snprintf(b,sizeof b,"RSSI range: %d to %d dBm\r\n",weakest.load(),strongest.load());out(b);}
 #else
     out("Bluetooth: not included in this build; use BLE lab profile.\r\n");
 #endif
@@ -55,7 +66,7 @@ bool bluetooth_command(const char* line,VegaOutput out){
         uint8_t addr_type=0;
         if(ble_hs_id_infer_auto(0,&addr_type)){out("BLE address unavailable.\r\n");return true;}
         ble_gap_disc_params params{};params.passive=1;params.filter_duplicates=1;
-        reports=0;scanning=true;
+        reports=0;weakest=0;strongest=-128;scanning=true;
         if(ble_gap_disc(addr_type,5000,&params,scan_event,nullptr)){
             scanning=false;out("BLE scan failed.\r\n");
         }else out("Passive BLE scan for five seconds; use BT STATUS.\r\n");
