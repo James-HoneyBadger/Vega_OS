@@ -98,7 +98,7 @@ bool run_hb_mesh(const char* line,fabgl::Terminal& t){
     t.write("HB Mesh | Meshtastic\r\nTrusted LAN only: radio TCP is plaintext.\r\nNo delivery guarantee. Connecting to radio...\r\n");
     help(t);
     uint32_t nonce=random_id(),dest=broadcast;
-    unsigned channel=0;bool ready=false,closed=false;Stream stream;
+    unsigned channel=0;bool ready=false,closed=false;vega::mesh::Stream stream;
     char draft[max_text+1]{};size_t n=0;bool overflow=false,last_cr=false;
     auto deadline=esp_timer_get_time()+20000000;
     auto next_heartbeat=esp_timer_get_time()+30000000;
