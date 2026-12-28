@@ -160,3 +160,22 @@ computer-to-computer communication demo, run on an accessible trusted peer:
 On Vega select TCP terminal and enter that IPv4 address and 8765. Send
 a line, verify the echo, then QUIT. This demo is plaintext, not for secrets.
 Use the authenticated TLS transfer tools for files.
+
+### HB BASIC and persistent graphics (2.0 development)
+
+BASIC runs the genuine HB BASIC 6502 engine. Try PRINT 2+3, then
+10 PRINT "HELLO VEGA", 20 END, RUN. SAVE creates DATA/BASIC.HBB and
+LOAD restores it without overwriting an existing file. Esc exits at
+the prompt or requests interrupt during execution. No physical GPIO access.
+
+Paint file and Life file launch a named 8.3 DATA file. F saves a new
+file; L loads an existing one. A save never overwrites an existing
+file. Paint uses VGP1 (32x24 inks), Life uses VGT1 (64x64 cells, rule,
+edge mode and generation). A malformed file is rejected.
+
+HB Link Life worker: on the paired Mac, run
+python3 tools/vega_hb_link.py --host VEGA_PRIVATE_IPV4 0004080e00
+for an authenticated TLS Life stripe. The adapter validates the result
+against a reference and can be imported as compute(host, rows) by an HB Link
+coordinator. No room identity is impersonated; existing HB Link room
+messaging has not been extended to Vega. No physical run yet.

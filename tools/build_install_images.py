@@ -91,6 +91,7 @@ def main():
     shutil.copytree(ROOT / 'docs', args.out / 'docs')
     shutil.copytree(ROOT / 'sdcard', args.out / 'sdcard')
     shutil.copytree(ROOT / 'apps/pilot', args.out / 'notices/pilot')
+    shutil.copyfile(ROOT / 'apps/hb_basic/Microsoft-MIT.txt', args.out / 'notices/HB-BASIC-Microsoft-MIT.txt')
     shutil.copyfile(ROOT / 'apps/tesseragrid/LICENSE', args.out / 'notices/TesseraGrid-LICENSE')
     fabgl = args.build.parent / 'managed_components/fdivitto__fabgl'
     if fabgl.is_dir():

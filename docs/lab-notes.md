@@ -373,3 +373,20 @@ indicator; both profiles must rebuild before reporting target success.
 - No board flashed, no changes to 1.1 or Vega I. HB BASIC owner source
   and HB Link integration still require locating/qualifying the correct
   implementations rather than substituting unrelated interpreters.
+
+### 2026-12-27 — third 2.0 development increment
+
+- Standard and diagnostic runs 52204308583/52204311218 failed at the same
+  Xtensa uint32_t/unsigned std::min mismatch in WAV. Fixed at b92a881;
+  reruns 52208413771/52208416644. No flash attempted.
+- Imported the exact qualified PicoWare HB BASIC 32 KiB Microsoft MIT engine
+  image and corresponding HBU adapter/build source; rebuilt with cc65
+  and compared byte-for-byte successfully. New C++ virtual 6502 implementation,
+  2M instruction limit and PSRAM. Host smoke verified genuine arithmetic,
+  numbered programs, RUN, SAVE, NEW, LOAD, floating point, strings and FOR.
+  Not a full 6502 conformance result.
+- Added named Paint/Tessera persistence (create-only, validated loads),
+  native BASIC tile, and HB Link coordinator-compatible TLS Life worker
+  adapter with malformed/incorrect result tests; 35 desktop tiles.
+- Entire Mac host suite passed before additional smoke cases, no board or
+  golden release changed. Firmware build and physical qualification pending.

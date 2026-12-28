@@ -33,7 +33,10 @@ test:
 	.host-build/media_core_test
 	$(CXX) -std=c++17 -Wall -Wextra -Werror -Iinclude src/arcade.cpp tests/arcade_test.cpp -o .host-build/arcade_test
 	.host-build/arcade_test
+	$(CXX) -std=c++17 -Wall -Wextra -Werror -Iinclude src/hb_basic.cpp tests/hb_basic_test.cpp -o .host-build/hb_basic_test
+	.host-build/hb_basic_test
 	python3 tests/peer_demo_test.py
+	python3 tests/vega_hb_link_test.py
 	$(CXX) -std=c++17 -Wall -Wextra -Werror -Iinclude tests/peer_console_test.cpp -o .host-build/peer_console_test
 	.host-build/peer_console_test
 	PYTHONDONTWRITEBYTECODE=1 python3 tests/install_images_test.py

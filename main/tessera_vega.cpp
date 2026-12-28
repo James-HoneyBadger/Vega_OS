@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "video_profile.hpp"
 #include "remote.hpp"
+#include "workspace_files.hpp"
 #include "console_theme.hpp"
 #include "tessera_app.hpp"
 #include "esp_timer.h"
@@ -14,6 +15,7 @@ namespace {
 class VegaPlatform final : public tessera::Platform {
     fabgl::Canvas cv;
     fabgl::Terminal& term;
+    const char* path;const char* notice=nullptr;
     uint8_t prev[512]{};
     bool first=true;
     unsigned oldx=0,oldy=0;
@@ -26,7 +28,7 @@ class VegaPlatform final : public tessera::Platform {
         cv.fillRectangle(xx,yy,xx+scale-1,yy+scale-1);
     }
 public:
-    VegaPlatform(vega::Display& d,fabgl::Terminal& t):cv(&d),term(t){}
+    VegaPlatform(vega::Display& d,fabgl::Terminal& t,const char* file):cv(&d),term(t),path(file){}
     void begin() override {
         term.enableCursor(false);
         vTaskDelay(pdMS_TO_TICKS(100));
@@ -62,11 +64,19 @@ public:
         text(sx,top+72,f.wrap?"WRAP":"EDGE");
         snprintf(b,sizeof(b),"SPEED %u",f.speed);text(sx,top+90,b);
         text(sx,top+114,"SPACE Run/Pause");text(sx,top+132,"N Step  R Random");
-        text(sx,top+150,"C Clear M Rule");text(sx,top+168,"Q Exit");
+        text(sx,top+150,"C Clear M Rule");text(sx,top+168,path?"F Save L Load Q Exit":"Q Exit");
+        if(notice)text(left,20,notice);
         int y=top+64*scale+10;
         text(left,y,"WASD Move   E Edit   B Edge   +/- Speed   P Glider");
         cv.waitCompletion(false);
         remote_frame("LIFE",f.cells,512,f.x,f.y,(unsigned long)f.generation,(unsigned long)f.population);
+    }
+    bool persist(bool save,tessera::Snapshot& snap) override {
+        if(!path)return false;
+        uint8_t bytes[522]{};bool ok=false;
+        if(save){memcpy(bytes,"VGT1",4);bytes[4]=uint8_t(snap.rule);bytes[5]=snap.wrap;for(unsigned i=0;i<4;++i)bytes[6+i]=uint8_t(snap.generation>>(i*8));memcpy(bytes+10,snap.cells,512);ok=vega::create_only(path,bytes,sizeof bytes);}
+        else{size_t n=0;if(vega::read_bounded(path,bytes,sizeof bytes,n)&&n==sizeof bytes&&!memcmp(bytes,"VGT1",4)&&bytes[4]<3&&bytes[5]<2){snap.rule=bytes[4];snap.wrap=bytes[5];snap.generation=0;for(unsigned i=0;i<4;++i)snap.generation|=uint32_t(bytes[6+i])<<(i*8);memcpy(snap.cells,bytes+10,512);ok=true;}}
+        notice=ok?(save?"Saved new pattern":"Loaded pattern"):"File error / existing file kept";cv.setBrushColor(fabgl::Color::Black);cv.fillRectangle(left,20,cv.getWidth()-1,35);return ok;
     }
     int key() override { return remote_key(term); }
     uint32_t millis() override {return uint32_t(esp_timer_get_time()/1000);}
@@ -78,6 +88,6 @@ public:
     }
 };
 }
-void run_tesseragrid(vega::Display& display,fabgl::Terminal& term) {
-    VegaPlatform p(display,term); tessera::run(p);
+void run_tesseragrid(vega::Display& display,fabgl::Terminal& term,const char* path) {
+    VegaPlatform p(display,term,path); tessera::run(p);
 }

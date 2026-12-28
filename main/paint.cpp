@@ -3,6 +3,8 @@
 #include "remote.hpp"
 #include "console_theme.hpp"
 #include "memory.hpp"
+#include "workspace_files.hpp"
+#include <cstring>
 #include "graphics_layout.hpp"
 #include "mouse_input.hpp"
 #include <cstdio>
@@ -23,20 +25,21 @@ void cell(fabgl::Canvas& c,const vega::PaintLayout& layout,int x,int y,uint8_t c
     if(cursor){c.setPenColor(col==6||col==7||col==9||col==12||col==15?C::Black:C::BrightWhite);c.drawRectangle(px,py,px+S-1,py+S-1);}
 }
 }
-void run_paint(vega::Display& display,fabgl::Terminal& term){
+void run_paint(vega::Display& display,fabgl::Terminal& term,const char* path){
     fabgl::Canvas c(&display);
     const auto layout=vega::paint_layout(c.getWidth(),c.getHeight());
     if(!layout.valid()){term.write("Paint: drawable viewport too small.\r\n");return;}
     vega::AppBuffer storage(W*H);
     if(!storage){term.write("Paint: PSRAM unavailable.\r\n");return;}
     auto* pixels=static_cast<uint8_t*>(storage.data());
+    std::fill_n(pixels,W*H,0);
     term.enableCursor(false);vTaskDelay(pdMS_TO_TICKS(100));
     int x=0,y=0;uint8_t ink=2;
     c.selectFont(&fabgl::FONT_8x16);
     c.setBrushColor(C::Black);c.clear();
     c.setPenColor(C::BrightWhite);c.drawText(8,4,"VEGA PAINT / RAM SKETCHPAD");
     c.drawText(8,20,"WASD move | SPACE draw | Q exit");
-    c.drawText(8,36,"0-9 / [ ] ink | C clear");
+    c.drawText(8,36,path?"F save L load | C clear | [] ink":"0-9 / [ ] ink | C clear");
     for(int i=0;i<ink_count;++i){
         int px=layout.palette+(i/8)*32,py=layout.top+(i%8)*18;
         c.setBrushColor(colors[i]);c.fillRectangle(px,py,px+14,py+13);
@@ -74,6 +77,16 @@ void run_paint(vega::Display& display,fabgl::Terminal& term){
             case ' ':pixels[y*W+x]=ink;break;
             case '[':ink=uint8_t((ink+ink_count-1)%ink_count);break;
             case ']':ink=uint8_t((ink+1)%ink_count);break;
+            case 'F':case 'L':
+                if(path){
+                    bool ok=false;
+                    uint8_t data[W*H+4];size_t n=0;
+                    if(k=='F'){memcpy(data,"VGP1",4);memcpy(data+4,pixels,W*H);ok=vega::create_only(path,data,sizeof data);}
+                    else if(vega::read_bounded(path,data,sizeof data,n)&&n==sizeof data&&!memcmp(data,"VGP1",4)&&std::all_of(data+4,data+sizeof data,[](uint8_t v){return v<16;})){
+                        memcpy(pixels,data+4,W*H);ok=true;for(int yy=0;yy<H;++yy)for(int xx=0;xx<W;++xx)cell(c,layout,xx,yy,pixels[yy*W+xx],false);
+                    }
+                    c.setBrushColor(C::Black);c.fillRectangle(8,4,c.getWidth()-1,19);c.setPenColor(C::BrightWhite);c.drawText(8,4,ok?(k=='F'?"Saved new sketch":"Loaded sketch"):"File error / existing file kept");
+                }break;
             case 'C':
                 std::fill_n(pixels,W*H,0);
                 c.setBrushColor(C::Black);c.fillRectangle(layout.left,layout.top,layout.left+W*layout.cell-1,layout.top+H*layout.cell-1);break;

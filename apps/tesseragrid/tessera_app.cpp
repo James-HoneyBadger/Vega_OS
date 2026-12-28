@@ -31,6 +31,10 @@ void run(Platform& p) {
         case 'e': case 13: running=false; tg_set(&grid,x,y,!tg_get(&grid,x,y)); break;
         case '+': case '=': if(speed<8) ++speed; break;
         case '-': if(speed>1) --speed; break;
+        case 'f':case 'l':{
+            Snapshot snap{};memcpy(snap.cells,grid.cells,512);snap.generation=grid.generation;snap.rule=rule;snap.wrap=grid.wrap;
+            if(p.persist(k=='f',snap)&&k=='l'&&snap.rule<3){tg_clear(&grid);for(unsigned yy=0;yy<64;++yy)for(unsigned xx=0;xx<64;++xx){unsigned i=yy*64+xx;tg_set(&grid,xx,yy,(snap.cells[i>>3]>>(i&7))&1);}grid.generation=snap.generation;rule=snap.rule;tg_rule(&grid,rule);grid.wrap=snap.wrap;running=false;}
+            break;}
         case 'p': running=false; tg_clear(&grid); tg_set(&grid,32,31,1); tg_set(&grid,33,32,1); tg_set(&grid,31,33,1); tg_set(&grid,32,33,1); tg_set(&grid,33,33,1); break;
         default: break;
         }

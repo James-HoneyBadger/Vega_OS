@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "native_apps.hpp"
+#include "workspace_files.hpp"
 #include "remote.hpp"
 #include "app_core.hpp"
 #include "memory.hpp"
@@ -15,7 +16,7 @@
 #include <unistd.h>
 #include <sys/stat.h>
 void run_reversi(vega::Display&,fabgl::Terminal&);
-void run_paint(vega::Display&,fabgl::Terminal&);
+void run_paint(vega::Display&,fabgl::Terminal&,const char* path=nullptr);
 namespace {
 void out(fabgl::Terminal& t,const char* s){t.write(s);remote_emit(s);}
 void safe_text(fabgl::Terminal& t,const char* s){
@@ -115,6 +116,7 @@ bool run_native_app(const char* line,bool sd,vega::Display& display,fabgl::Termi
     if(command(line,"HEX")){view(t,sd,arg(line,"HEX"),true);return true;}
     if(!strcmp(line,"REVERSI")){run_reversi(display,t);return true;}
     if(!strcmp(line,"PAINT")){run_paint(display,t);return true;}
+    if(!strncmp(line,"PAINTFILE ",10)){char path[48];if(sd&&vega::user_path("/sd/VEGA/DATA",line+10,path,sizeof path))run_paint(display,t,path);else out(t,"Requires SD and 8.3 filename.\r\n");return true;}
     if(command(line,"NOTES")){note(t,sd,arg(line,"NOTES"));return true;}
     return false;
 }

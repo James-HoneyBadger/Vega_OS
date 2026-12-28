@@ -1,0 +1,72 @@
+--- basic-badge-generated.s
++++ basic.s
+@@ -1,4 +1,5 @@
+-.import badge_basic_putc, badge_basic_getc, badge_basic_exit
++.import badge_basic_putc, badge_basic_getc, badge_basic_exit, picoware_scan, picoware_save, picoware_load, picoware_getchar
++.export TXTTAB,VARTAB,ARYTAB,STREND,FRETOP,MEMSIZ,CURLIN,READY,CLEARC,STOP
+ .export GZ_ENTRY
+ .segment "HBBENTRY"
+ HBBENTRY_START = *
+@@ -1386,13 +1387,14 @@
+ FCERR1:
+ jmp FCERR
+ SAVE:
++jsr picoware_save
++jmp READY
+ LOAD:
+-lda #<GZUNSUP
+-ldy #>GZUNSUP
+-jsr STROUT
++jsr picoware_load
++bcs PWLDIR
++jsr CLEARC
++PWLDIR:
+ jmp READY
+-GZUNSUP:
+-.byte 63,85,78,83,85,80,80,79,82,84,69,68,0
+ RUN:
+ bne *+5
+ jmp RUNC
+@@ -2144,7 +2146,7 @@
+ bne DATBK1
+ bit INPFLG
+ bvc QDATA
+-jsr GZGET
++jsr picoware_getchar
+ sta BUF
+ ldx #<((((BUF-1))&255))
+ ldy #<((((BUF-1))/256))
+@@ -3325,7 +3327,7 @@
+ TIMSTR:
+ lda #<(((LOFBUF)&255))
+ ldy #<(((LOFBUF)/256))
+-beq STRLIT
++jmp STRLIT
+ STRINI:
+ ldx FACMO
+ ldy FACMO+1
+@@ -3371,6 +3373,11 @@
+ STRST2:
+ stx STRNG2+1
+ lda STRNG1+1
++beq STRCP
++cmp #>LOFBUF
++bne PUTNEW
++lda STRNG1
++cmp #<LOFBUF
+ bne PUTNEW
+ STRCP:
+ tya
+@@ -5827,6 +5834,12 @@
+ beq GZEXIT
+ rts
+ GZSCN:
++jsr picoware_scan
++bcc PWSCNO
++lda #3
++cmp #3
++jmp STOP
++PWSCNO:
+ clc
+ rts
+ GZEXIT:

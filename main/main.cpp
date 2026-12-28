@@ -11,6 +11,7 @@
 #include "psram_lab.hpp"
 #include "native_apps.hpp"
 #include "workspace_apps.hpp"
+#include "workspace_files.hpp"
 #include "media_apps.hpp"
 #include "arcade_apps.hpp"
 #include "local_input.hpp"
@@ -47,7 +48,8 @@ static vega::UnixShell unix_shell("/sd/VEGA");
 void show_splash(vega::Display&, bool);
 void show_boot_header(vega::Display&, fabgl::Terminal&);
 void play_startup_chime();
-void run_tesseragrid(vega::Display&,fabgl::Terminal&);
+void run_tesseragrid(vega::Display&,fabgl::Terminal&,const char* path=nullptr);
+void run_basic(fabgl::Terminal&,bool);
 static void out(const char* s) { term.write(s); remote_emit(s); }
 static void shell_out(void*,const char* s){out(s);}
 static void shell_yield(void*){remote_poll();vTaskDelay(1);}
@@ -150,7 +152,7 @@ static void execute(char* line,bool remote=false) {
             else if(!strcmp(choice,"3"))op="REMOTE ON";
             else if(!strcmp(choice,"4"))op="REMOTE OFF";
             else if(!strcmp(choice,"5"))op="WIFI STATUS";
-            else if(!strcmp(choice,"6"))out("Host: tools/vega_remote.py and vega_pair_usb.py.\r\nSee docs/remote.md in the install kit.\r\nAuthenticated TLS console, GET/PUT SD files (64 KiB).\r\nTCPTERM is a separate plaintext LAN text client.\r\n");
+            else if(!strcmp(choice,"6"))out("Host: tools/vega_remote.py and vega_pair_usb.py.\r\nSee docs/remote.md in the install kit.\r\nAuthenticated TLS console, GET/PUT SD files (64 KiB).\r\nHB Link Life worker: tools/vega_hb_link.py (paired TLS).\r\nTCPTERM is a separate plaintext LAN text client.\r\n");
             if(op){char cmd[32];snprintf(cmd,sizeof cmd,"%s",op);execute(cmd,false);}
         }
         return;
@@ -208,6 +210,7 @@ static void execute(char* line,bool remote=false) {
         out("HBLIFE ");out(result);out("\r\n");return;
     }
     if(remote_command(line,out))return;
+    if(!remote&&!strcmp(line,"BASIC")){run_basic(term,sd_ok);return;}
     if(run_native_app(line,sd_ok,display,term)) return;
     if(!remote&&(run_productivity_app(line,sd_ok,term)||run_workspace_app(line,sd_ok,display,term)||run_media_app(line,sd_ok,display,term)||run_arcade_app(line,display,term)))return;
     if(theme_command(line,term))return;
@@ -242,6 +245,7 @@ static void execute(char* line,bool remote=false) {
     else if(!strcmp(line,"BOOT")) show_file("/sd/VEGA/SYSTEM/BOOT.TXT");
     else if(!strcmp(line,"HELLO")) show_file("/sd/VEGA/BASIC/HELLO.BAS");
     else if(!strcmp(line,"TESSERA")||!strcmp(line,"TESSERAGRID")) run_tesseragrid(display,term);
+    else if(!remote&&!strncmp(line,"TESSFILE ",9)){char path[48];if(sd_ok&&vega::user_path("/sd/VEGA/DATA",line+9,path,sizeof path))run_tesseragrid(display,term,path);else out("Requires SD and 8.3 filename.\r\n");}
     else if(!strcmp(line,"CLS")) theme_clear(term);
     else if(!strcmp(line,"REBOOT")) esp_restart();
     else if(*line) out("Unknown command. Type HELP.\r\n");
