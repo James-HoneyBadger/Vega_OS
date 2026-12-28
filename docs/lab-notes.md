@@ -390,3 +390,7 @@ indicator; both profiles must rebuild before reporting target success.
   adapter with malformed/incorrect result tests; 35 desktop tiles.
 - Entire Mac host suite passed before additional smoke cases, no board or
   golden release changed. Firmware build and physical qualification pending.
+
+## 2026-12-27 — HB Mesh initial source
+
+- Portable host suite passed on Mac Studio with `make HOST_OS=Linux test`; native Mac Keychain helper compile failed before tests. New mesh codec and launcher tests passed. Firmware build and hardware RF qualification pending; no device flashed.

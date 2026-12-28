@@ -44,6 +44,7 @@ inline constexpr BurrowsApp burrows_apps[]={
     {"HB BASIC","6502 programming","BASIC",false},
     {"Paint file","Save/load sketch","PAINTFILE",false,"8.3 filename: "},
     {"Life file","Save/load pattern","TESSFILE",false,"8.3 filename: "},
+    {"HB Mesh","Meshtastic radio","MESH",true,"Radio IPv4: "},
 };
 inline constexpr int burrows_count=sizeof burrows_apps/sizeof burrows_apps[0];
 inline constexpr int burrows_page_size=6;
