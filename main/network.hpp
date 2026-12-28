@@ -3,6 +3,7 @@
 #include <cstdint>
 using VegaOutput=void(*)(const char*);
 void wifi_scan(VegaOutput);
+void wifi_spectre_survey(VegaOutput);
 void wifi_status(VegaOutput);
 void wifi_off(VegaOutput);
 void wifi_connect(VegaOutput,const char*,const char*,bool);

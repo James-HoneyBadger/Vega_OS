@@ -4,7 +4,7 @@
 #include <cstring>
 int main(){
     using namespace vega;
-    const char* required[]={"TESSERA","PAINT","FILES","SYS","CALENDAR","REVERSI","PILOT","CALC","NOTES","VIEW","HEX","CLOCK","CONTACTS","SHEET","MEM","PSRAM","HIMEM","APPS","LINK","WIFI CONNECT","NETSTAT","NSLOOKUP","TCPCHECK","TCPTERM","BROWSER","EDITOR","RECORDS","BMP","WAV","THEME","SNAKE","MINES","BASIC","PAINTFILE","TESSFILE"};
+    const char* required[]={"TESSERA","PAINT","FILES","SYS","CALENDAR","REVERSI","PILOT","CALC","NOTES","VIEW","HEX","CLOCK","CONTACTS","SHEET","MEM","PSRAM","HIMEM","APPS","LINK","WIFI CONNECT","NETSTAT","NSLOOKUP","TCPCHECK","TCPTERM","BROWSER","EDITOR","RECORDS","BMP","WAV","THEME","SNAKE","MINES","BASIC","PAINTFILE","TESSFILE","SPECTRE DESK"};
     for(auto command:required){int found=0;for(auto& app:burrows_apps)if(!strcmp(command,app.command))++found;assert(found==1);}
     for(int i=0;i<burrows_count;++i){
         assert(burrows_index(burrows_page(i),i%burrows_page_size)==i);

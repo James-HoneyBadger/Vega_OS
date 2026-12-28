@@ -43,6 +43,10 @@ preserved. This is not the separate next-generation Vega2/OS hardware plan.
   to match GitHub artifact upload behavior. The earlier image payloads were
   verified, but its hidden .component_hash was omitted by artifact upload.
 
+## HB Spectre (source integration; hardware acceptance pending)
+
+- Existing robust CSI Room/Kitty/Signal engine plus local Burrows diagnostics, passive 2.4 GHz beacon counts, anonymous RSSI bars, and optional BLE lab status. See [HB Spectre](spectre.md). Standard and headless firmware qualification required; GPS and SD export are future work.
+
 ## Remaining development priorities
 
 | Area | 2.0 work | Acceptance |

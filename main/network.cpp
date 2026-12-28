@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "network.hpp"
+#include "spectre_wifi.hpp"
+#include "spectre_survey.hpp"
 #include "esp_wifi.h"
 #include "esp_wifi_default.h"
 #include "esp_netif.h"
@@ -74,6 +76,7 @@ bool on(VegaOutput out) {
     out("Wi-Fi on (station only).\r\n");memory(out);return true;
 }
 void stop_radio(VegaOutput out) {
+    spectre_stop();
     reconnect=false;
     if(started){
         esp_wifi_disconnect();
@@ -98,6 +101,7 @@ void wifi_forget(VegaOutput out) {
     out(e==ESP_OK?"Saved network removed.\r\n":"Could not remove saved network.\r\n");
 }
 static bool start_saved(VegaOutput out,SavedWifi& saved) {
+    spectre_stop();
     if(!on(out))return false;
     reconnect=false;esp_wifi_disconnect();
     auto e=esp_wifi_set_config(WIFI_IF_STA,&saved.config);
@@ -186,4 +190,44 @@ bool wifi_remote_address(uint32_t& ip,uint32_t& mask,uint8_t* ssid) {
     esp_netif_ip_info_t info{};
     if(esp_netif_get_ip_info(sta,&info)!=ESP_OK||!info.ip.addr||!info.netmask.addr)return false;
     ip=info.ip.addr;mask=info.netmask.addr;if(ssid)memcpy(ssid,ap.ssid,32);return true;
+}
+
+// Beacon-only Wi-Fi survey. No promiscuous callback, probe or frame injection.
+// Only anonymous, bounded channel statistics leave the scan function.
+void wifi_spectre_survey(VegaOutput out){
+    spectre_stop();
+    if(!started){out("Use WIFI ON first; then survey.\r\n");return;}
+    if(vega::memory_stats().internal_free<12288){out("Survey refused: low internal heap.\r\n");return;}
+    vega::AppBuffer buffer(spectre::Survey::limit*sizeof(wifi_ap_record_t));
+    auto* records=static_cast<wifi_ap_record_t*>(buffer.data());
+    if(!records){out("Survey refused: no PSRAM buffer.\r\n");return;}
+    wifi_scan_config_t cfg{};cfg.scan_type=WIFI_SCAN_TYPE_PASSIVE;
+    cfg.scan_time.passive=120;cfg.show_hidden=false;
+    out("Passive 2.4 GHz beacon survey; please wait.\r\n");
+    auto e=esp_wifi_scan_start(&cfg,true);
+    if(e!=ESP_OK){report(out,"Passive scan",e);return;}
+    uint16_t total=0;
+    e=esp_wifi_scan_get_ap_num(&total);
+    if(e!=ESP_OK){esp_wifi_clear_ap_list();report(out,"Survey count",e);return;}
+    spectre::Survey survey;survey.begin(total);
+    uint16_t n=total<spectre::Survey::limit?total:spectre::Survey::limit;
+    if(n){
+        e=esp_wifi_scan_get_ap_records(&n,records);
+        if(e!=ESP_OK){esp_wifi_clear_ap_list();report(out,"Survey records",e);return;}
+        for(unsigned i=0;i<n;++i){
+            auto mode=records[i].authmode;
+            auto security=mode==WIFI_AUTH_OPEN?spectre::Protection::open:mode==WIFI_AUTH_WEP?spectre::Protection::legacy:spectre::Protection::other;
+            survey.record(records[i].primary,records[i].rssi,security);
+        }
+    }else esp_wifi_clear_ap_list();
+    out("CH  APs  OPEN  WEP  PEAK dBm  AP count bar\r\n");
+    char line[80];
+    for(unsigned i=0;i<spectre::Survey::channels;++i){
+        const auto& c=survey.channel[i];if(!c.found)continue;
+        char bar[17]{};unsigned width=c.found>16?16:c.found;
+        memset(bar,'#',width);
+        snprintf(line,sizeof line,"%2u   %2u   %2u   %2u    %4d     %s\r\n",i+1,c.found,c.open,c.legacy,c.strongest,bar);out(line);
+    }
+    snprintf(line,sizeof line,"%u found; %u accepted; %u invalid%s.\r\n",survey.discovered,survey.processed,survey.invalid,survey.partial()?" (bounded partial sample)":"");out(line);
+    out("AP counts are not RF airtime, interference or channel occupancy.\r\n");
 }

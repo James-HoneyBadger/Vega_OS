@@ -390,3 +390,11 @@ indicator; both profiles must rebuild before reporting target success.
   adapter with malformed/incorrect result tests; 35 desktop tiles.
 - Entire Mac host suite passed before additional smoke cases, no board or
   golden release changed. Firmware build and physical qualification pending.
+
+## 2026-12-27 — HB Spectre 2.0 integration
+
+- Portable host suite passed on Mac Studio, including existing CSI engine and new passive survey aggregation. Firmware and hardware qualification pending. No devices flashed.
+
+## 2026-12-27 — Spectre BLE profile build
+
+- Initial optional BLE link failed with 2,076-byte IRAM overflow and missing NimBLE privacy crypto helper. Size optimization resolved IRAM; retaining central-role SDK support resolved its forced ESP32 host privacy link. No active Bluetooth commands added. Clean local ESP-IDF 6.1 build passed: 0x15ed90 bytes, 54% app partition free. Standard/headless previous builds passed; updated CI and physical qualification pending. No hardware flashed.

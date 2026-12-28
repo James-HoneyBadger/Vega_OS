@@ -4,6 +4,7 @@
 #include "bluetooth.hpp"
 #include "storage.hpp"
 #include "network.hpp"
+#include "spectre_wifi.hpp"
 #include "net_tools.hpp"
 #include "life_stripe.hpp"
 #include "burrows.hpp"
@@ -109,6 +110,37 @@ static void connect_prompt(bool legacy) {
     volatile char* p=password;for(unsigned i=0;i<sizeof password;++i)p[i]=0;
 }
 
+static void spectre_local_output(const char* s){term.write(s);}
+static void spectre_desktop(){
+    term.write("\x1b[2J\x1b[H");
+    term.write("HB SPECTRE | Wireless diagnostics\r\n"
+               "1 Beacon survey (passive)  2 Room trial  3 Kitty trial\r\n"
+               "4 Signal trial  5 Status  6 Quality  7 Report\r\n"
+               "8 History  9 Stop  B BLE status  S BLE scan\r\n"
+               "Esc exits and stops sensing. Trials use local gateway pings.\r\n");
+    bool ble_requested=false;
+    for(;;){
+        wifi_poll();spectre_poll();remote_poll();
+        if(term.available()){
+            int c=term.read();if(c==27)break;
+            const char* cmd=nullptr;
+            switch(c){
+            case '1':cmd="SPECTRE SURVEY";break;case '2':cmd="SPECTRE ROOM";break;
+            case '3':cmd="SPECTRE KITTY";break;case '4':cmd="SPECTRE SIGNAL";break;
+            case '5':cmd="SPECTRE STATUS";break;case '6':cmd="SPECTRE QUALITY";break;
+            case '7':cmd="SPECTRE REPORT";break;case '8':cmd="SPECTRE HISTORY";break;
+            case '9':cmd="SPECTRE STOP";break;
+            case 'B':case 'b':bluetooth_status(spectre_local_output);break;
+            case 'S':case 's':spectre_stop();ble_requested=true;bluetooth_command("BT SCAN",spectre_local_output);break;
+            default:break;
+            }
+            if(cmd)spectre_command(cmd,spectre_local_output);
+        }
+        vTaskDelay(pdMS_TO_TICKS(10));
+    }
+    spectre_stop();
+    if(ble_requested)bluetooth_command("BT STOP",spectre_local_output);
+}
 static void execute(char* line,bool remote=false) {
     // PILOT belongs only to the local keyboard; remote shell cannot inject source or answers.
     if(!remote && pilot.active()&&!pilot.waiting()){
@@ -133,6 +165,15 @@ static void execute(char* line,bool remote=false) {
         pilot.submit("PILOT",out);return;
     }
     if(!remote && pilot.submit(line,out))return;
+    if(!remote&&!strcasecmp(line,"SPECTRE DESK")){spectre_stop();spectre_desktop();return;}
+    if(!remote&&(!strcasecmp(line,"SPECTRE")||!strncasecmp(line,"SPECTRE ",8))){
+        char cmd[48];if(strlen(line)>=sizeof cmd){spectre_local_output("Spectre command too long.\r\n");return;}
+        strcpy(cmd,line);for(char* p=cmd;*p;++p)if(*p>='a'&&*p<='z')*p-=32;
+        if(!spectre_command(cmd,spectre_local_output))spectre_local_output("See SPECTRE for commands.\r\n");
+        return;
+    }
+    // End any trial before another potentially blocking local application.
+    spectre_stop();
     if(unix_shell.run(line,sd_ok,shell_out,nullptr,shell_yield))return;
     // Local-only network probes and desktop; remote SYS/IP remain available.
     if(!remote&&network_tool(line,out))return;
@@ -214,7 +255,7 @@ static void execute(char* line,bool remote=false) {
     if(run_native_app(line,sd_ok,display,term)) return;
     if(!remote&&(run_productivity_app(line,sd_ok,term)||run_workspace_app(line,sd_ok,display,term)||run_media_app(line,sd_ok,display,term)||run_arcade_app(line,display,term)))return;
     if(theme_command(line,term))return;
-    if(!strcmp(line,"HELP")) out("HELP  VER  MEM  DIR  BOOT  HELLO  CLS  REBOOT  PILOT  TESSERA  SYS  WIFI  IP\r\nPSRAM  PSRAM TEST  HIMEM  HIMEM TEST  APPS  SPLASH  HEADER  CHIME  THEME  REMOTE\r\nUnix-style commands: man, ls, cd, pwd, cat, cp, grep...\r\nLocal network: ifconfig, netstat, nslookup HOST, tcpcheck IPv4 PORT, uptime\r\nDesktop: BURROWS or STARTX | MOUSE | BT HELP\r\nHBLIFE HEX: fixed-edge Life stripe\r\n");
+    if(!strcmp(line,"HELP")) out("HELP  VER  MEM  DIR  BOOT  HELLO  CLS  REBOOT  PILOT  TESSERA  SYS  WIFI  IP\r\nPSRAM  PSRAM TEST  HIMEM  HIMEM TEST  APPS  SPLASH  HEADER  CHIME  THEME  REMOTE\r\nUnix-style commands: man, ls, cd, pwd, cat, cp, grep...\r\nLocal network: ifconfig, netstat, nslookup HOST, tcpcheck IPv4 PORT, uptime\r\nDesktop: BURROWS or STARTX | MOUSE | BT HELP | SPECTRE\r\nHBLIFE HEX: fixed-edge Life stripe\r\n");
     else if(!strcmp(line,"WIFI")) out("WIFI SCAN | CONNECT | LEGACY | STATUS | ON | OFF | FORGET\r\n");
     else if(!strcmp(line,"WIFI SCAN")) wifi_scan(out);
     else if(!strcmp(line,"WIFI CONNECT")) {remote_command("REMOTE OFF",out);connect_prompt(false);}
@@ -301,6 +342,7 @@ extern "C" void app_main() {
     bool overflow=false,last_cr=false;
     while(true) {
         wifi_poll();
+        spectre_poll();
         remote_poll();
         char remote_line[192];
         if(!pilot.active()&&n==0&&!overflow&&remote_take_command(remote_line,sizeof remote_line)){
