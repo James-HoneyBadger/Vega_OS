@@ -43,7 +43,7 @@ void wav(fabgl::Terminal& t,bool sd,const char* name){
     bool stop=false,ok=!fseek(f,long(info.offset),SEEK_SET);unsigned volume=32;uint32_t left=info.bytes;
     t.write("WAV PLAYER - Esc/Q stop, +/- volume\r\n");
     {fabgl::SoundGenerator sound(int(info.rate),GPIO_NUM_25,fabgl::SoundGenMethod::DAC);sound.setVolume(int(volume));
-        while(ok&&!stop&&left){unsigned n=std::min(left,chunk);if(fread(buf,1,n,f)!=n){ok=false;break;}left-=n;
+        while(ok&&!stop&&left){unsigned n=std::min<uint32_t>(left,chunk);if(fread(buf,1,n,f)!=n){ok=false;break;}left-=n;
             for(unsigned i=0;i<n;++i)buf[i]=int8_t(int(static_cast<uint8_t>(buf[i]))-128);
             fabgl::SamplesGenerator samples(buf,int(n));sound.attach(&samples);samples.setDuration(n);samples.enable(true);sound.play(true);
             auto deadline=esp_timer_get_time()+int64_t(n)*1000000/info.rate+30000;
