@@ -3,7 +3,7 @@
 Vega/OS is a small experimental standalone computer based on a LILYGO
 TTGO VGA32 V1.4. With a VGA monitor and PS/2 keyboard, it is intended
 for simple files, calculations, programming, graphics and games.
-Vega/OS 1.0.0 has been verified on reference VGA32 hardware.
+The Vega/OS 1.1 standard functional candidate has been verified on reference VGA32 hardware (Vega II).
 See the lab notes for exact firmware evidence and remaining limitations.
 
 ## Get started safely
@@ -99,8 +99,13 @@ development source. Try:
     E:
     /RUN
 
-/LIST shows source, /NEW clears it, /QUIT or Esc exits. Programs are
-RAM-only and bounded to 24 lines; it is not a desktop interpreter.
+/LIST shows source, /NEW clears it, /QUIT or Esc exits. Instructions,
+variable and label letters, and console commands accept either case.
+Text, match strings, user answers, and saved source retain their original
+case. Runtime errors identify the source line and reason. Programs are
+bounded to 24 lines. With a mounted SD card, /SAVE NAME.PIL creates a new
+file (never overwrites) and /LOAD NAME.PIL loads it; a failed load retains
+the current program.
 See [universal applications](UNIVERSAL_APPS.md). The [application guide](applications.md)
 distinguishes initial implementations from the roadmap.
 

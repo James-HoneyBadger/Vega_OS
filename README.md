@@ -10,13 +10,13 @@
 
 A small native OS for the LILYGO TTGO VGA32 V1.4 (ESP32). I bought the board for about $15, forgot about it, and decided to see what it could do. The aim is a standalone computer with the sort of functionality we had in the late 1990s.
 
-## Vega/OS 1.0.0
+## Vega/OS 1.1.0
 
-[Download firmware and source](https://github.com/James-HoneyBadger/Vega_OS/releases/tag/v1.0.0) for the LILYGO TTGO VGA32 V1.4.
+[Download firmware and source](https://github.com/James-HoneyBadger/Vega_OS/releases/tag/v1.1.0) for the LILYGO TTGO VGA32 V1.4.
 
 Vega is a standalone hobby computer with a native shell, Burrows graphical launcher, TesseraGrid cellular automata, Paint, Reversi, HB PILOT programming, FAT32 SD storage, and optional authenticated TLS remote access. The board has 8 MiB PSRAM (about 4 MiB mapped, the remainder banked).
 
-The standard classic firmware was physically qualified, independently flash-verified, and smoke-tested at version 1.0.0. The release binary is the exact CI artifact from `5097e43`; the release source adds only documentation and SD template metadata. See [qualification and results](docs/QUALIFICATION_1_0.md) and [lab notes](docs/lab-notes.md).
+1.1 adds persistent HB PILOT source files, mixed-case instructions and console commands, and source-line error diagnostics. The functional standard classic candidate was flash-verified and physically accepted on Vega II. The final release label changes only displayed version strings in firmware; see [lab notes](docs/lab-notes.md) for exact build and test evidence.
 
 Start with the [user guide](docs/USER_GUIDE.md) and [hardware and recovery notes](docs/hardware.md). Back up the existing flash and SD card before installation; do not erase or overwrite an existing configuration. VNC and alternate video profiles remain experimental; Bluetooth is not included in the standard build.
 
@@ -39,7 +39,7 @@ Start with the [user guide](docs/USER_GUIDE.md) and [hardware and recovery notes
 
 Built into the firmware. Type `TESSERA` at the prompt.
 
-## Build — Vega/OS 1.0.0 (VGA32)
+## Build — Vega/OS 1.1.0 (VGA32)
 
 ESP-IDF 6.1 and FabGL2 2.0.0:
 
