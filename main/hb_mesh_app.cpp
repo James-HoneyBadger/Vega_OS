@@ -21,23 +21,81 @@
 
 namespace {
 using namespace vega::mesh;
-struct Node {uint32_t id;char name[33];};
+struct Node {uint32_t id=0;unsigned channel=0;char name[33]{};Metrics metrics;};
 struct Directory {
     Node nodes[24]{};unsigned count=0;bool full=false;
-    void add(uint32_t id,const char* name){
-        unsigned i=0;while(i<count&&nodes[i].id!=id)++i;
-        if(i==count){if(count==24){full=true;return;}++count;nodes[i].id=id;}
-        if(*name)snprintf(nodes[i].name,sizeof nodes[i].name,"%.32s",name);
+    void add(const Event& e){
+        if(!e.node)return;
+        unsigned i=0;while(i<count&&(nodes[i].id!=e.node||nodes[i].channel!=e.channel))++i;
+        if(i==count){if(count==24){full=true;return;}++count;nodes[i].id=e.node;nodes[i].channel=e.channel;}
+        if(e.kind==Kind::node&&e.text[0])snprintf(nodes[i].name,sizeof nodes[i].name,"%.32s",e.text);
+        merge_metrics(nodes[i].metrics,e.metrics);
     }
-    const char* name(uint32_t id)const{
-        for(unsigned i=0;i<count;++i)if(nodes[i].id==id&&nodes[i].name[0])return nodes[i].name;
+    const char* name(uint32_t id,unsigned channel)const{
+        for(unsigned i=0;i<count;++i)if(nodes[i].id==id&&nodes[i].channel==channel&&nodes[i].name[0])return nodes[i].name;
         return "";
     }
     void show(fabgl::Terminal& t)const{
-        char b[64];snprintf(b,sizeof b,"Known nodes: %u%s\r\n",count,full?" (list limit reached)":"");t.write(b);
+        char b[96];snprintf(b,sizeof b,"Known node/channel pairs: %u%s\r\n",count,full?" (list limit reached)":"");t.write(b);
         for(unsigned i=0;i<count;++i){
-            snprintf(b,sizeof b,"!%08lx  %s\r\n",(unsigned long)nodes[i].id,nodes[i].name);t.write(b);
+            snprintf(b,sizeof b,"Ch%u !%08lx  %s\r\n",nodes[i].channel,(unsigned long)nodes[i].id,nodes[i].name);t.write(b);
         }
+    }
+    void status(fabgl::Terminal& t,unsigned ch,bool sensors)const{
+        char b[100];unsigned shown=0;
+        t.write(sensors?"Latest shared sensor readings (session only):\r\n":"Last reported link/device info (not a routing table):\r\n");
+        for(unsigned i=0;i<count;++i){
+            const auto& n=nodes[i];if(n.channel!=ch)continue;
+            ++shown;const auto& m=n.metrics;const auto v=m.valid;
+            snprintf(b,sizeof b,"!%08lx %.32s\r\n",(unsigned long)n.id,n.name);t.write(b);
+            if(sensors){
+                if(v&m_temp){snprintf(b,sizeof b,"  Temperature %.1f C\r\n",double(m.temperature));t.write(b);}
+                if(v&m_humidity){snprintf(b,sizeof b,"  Humidity %.1f %%\r\n",double(m.humidity));t.write(b);}
+                if(v&m_pressure){snprintf(b,sizeof b,"  Pressure %.1f hPa\r\n",double(m.pressure));t.write(b);}
+                if(!(v&(m_temp|m_humidity|m_pressure)))t.write("  No environment reading.\r\n");
+            }else{
+                if(v&m_snr){snprintf(b,sizeof b,"  SNR %.1f dB\r\n",double(m.snr));t.write(b);}
+                if(v&m_rssi){snprintf(b,sizeof b,"  RSSI %ld dBm\r\n",(long)m.rssi);t.write(b);}
+                if(v&m_hops){snprintf(b,sizeof b,"  Hops reported: %u\r\n",m.hops);t.write(b);}
+                if(v&m_battery){if(m.battery==101)t.write("  External power\r\n");else{snprintf(b,sizeof b,"  Battery %u%%\r\n",m.battery);t.write(b);}}
+                if(v&m_voltage){snprintf(b,sizeof b,"  Voltage %.2f V\r\n",double(m.voltage));t.write(b);}
+                if(v&m_util){snprintf(b,sizeof b,"  Channel utilization %.1f%%\r\n",double(m.utilization));t.write(b);}
+                if(v&m_air){snprintf(b,sizeof b,"  TX airtime %.1f%%\r\n",double(m.air_tx));t.write(b);}
+                if(v&m_uptime){snprintf(b,sizeof b,"  Uptime %lu s\r\n",(unsigned long)m.uptime);t.write(b);}
+                if((v&m_mqtt)&&m.via_mqtt)t.write("  Reported via MQTT\r\n");
+                if(v&m_last_heard){snprintf(b,sizeof b,"  Radio timestamp %lu\r\n",(unsigned long)m.last_heard);t.write(b);}
+                if(!(v&~m_position))t.write("  No link/device metrics reported.\r\n");
+            }
+        }
+        if(!shown)t.write("No nodes on selected channel.\r\n");
+    }
+    void plot(fabgl::Terminal& t,unsigned ch)const{
+        constexpr unsigned w=32,h=9;char grid[h][w+1];
+        for(auto& row:grid){memset(row,'.',w);row[w]=0;}
+        bool have=false;int64_t xmin=0,xmax=0,ymin=0,ymax=0,ref=0;
+        auto xcoord=[&](int64_t x){while(x-ref>1800000000LL)x-=3600000000LL;while(x-ref< -1800000000LL)x+=3600000000LL;return x;};
+        for(unsigned i=0;i<count;++i){
+            auto& n=nodes[i];if(n.channel!=ch||!(n.metrics.valid&m_position))continue;
+            int64_t y=n.metrics.latitude,x=n.metrics.longitude;
+            if(!have){ref=x;xmin=xmax=x;ymin=ymax=y;have=true;}
+            else{x=xcoord(x);if(x<xmin)xmin=x;if(x>xmax)xmax=x;if(y<ymin)ymin=y;if(y>ymax)ymax=y;}
+        }
+        if(!have){t.write("No shared positions on selected channel.\r\n");return;}
+        t.write("Shared positions: north up, relative plot, NOT distance.\r\nLatest reports may be stale; no location inferred from RSSI.\r\n");
+        unsigned labels=0;char legend[24][48]{};
+        for(unsigned i=0;i<count;++i){
+            auto& n=nodes[i];if(n.channel!=ch||!(n.metrics.valid&m_position))continue;
+            int64_t x=xcoord(n.metrics.longitude),y=n.metrics.latitude;
+            unsigned col=xmin==xmax?w/2:unsigned((x-xmin)*(w-1)/(xmax-xmin));
+            unsigned row=ymin==ymax?h/2:unsigned((ymax-y)*(h-1)/(ymax-ymin));
+            char label=char('A'+labels);
+            grid[row][col]=grid[row][col]=='.'?label:'*';
+            snprintf(legend[labels],sizeof legend[labels],"%c !%08lx %.32s",label,(unsigned long)n.id);
+            ++labels;
+        }
+        for(auto& row:grid){t.write(row);t.write("\r\n");}
+        for(unsigned i=0;i<labels;++i){t.write(legend[i]);t.write("\r\n");}
+        t.write("* = overlapping reports; no coordinates or history saved.\r\n");
     }
 };
 bool send_frame(int fd,const Frame& f){
@@ -65,7 +123,7 @@ int connect_peer(uint32_t peer){
     if(rc){close(fd);return -1;}return fd;
 }
 void help(fabgl::Terminal& t){
-    t.write("/nodes  /to !12345678  /all  /ch 0..7  /help\r\nEnter sends a message. Esc disconnects.\r\n");
+    t.write("/nodes  /to !12345678  /all  /ch 0..7\r\n/status  /telemetry  /map  /help\r\nEnter sends a message. Esc disconnects.\r\n");
 }
 void prompt(fabgl::Terminal& t,uint32_t dest,unsigned channel,const char* draft,bool ready){
     char b[48];
@@ -118,7 +176,8 @@ bool run_hb_mesh(const char* line,fabgl::Terminal& t){
         for(int i=0;i<got;++i){
             if(!stream.feed(buf[i]))continue;
             Event e;if(!decode(stream.data(),stream.size(),e))continue;
-            if(e.kind==Kind::node){directory.add(e.node,e.text);continue;}
+            if(e.kind==Kind::node||e.kind==Kind::telemetry||e.kind==Kind::position||e.kind==Kind::text)directory.add(e);
+            if(e.kind==Kind::node||e.kind==Kind::telemetry||e.kind==Kind::position)continue;
             if(e.kind==Kind::reboot){t.write("\r\nRadio rebooted. Reconnect to synchronize.\r\n");closed=true;break;}
             if(e.kind!=Kind::text&&!(e.kind==Kind::ready&&e.id==nonce)&&e.kind!=Kind::local)continue;
             t.write("\r\n");
@@ -126,8 +185,7 @@ bool run_hb_mesh(const char* line,fabgl::Terminal& t){
             if(e.kind==Kind::ready){ready=true;directory.show(t);t.write("Radio synchronized. Messages enabled.\r\n");}
             if(e.kind==Kind::local){snprintf(b,sizeof b,"Local node !%08lx\r\n",(unsigned long)e.node);t.write(b);}
             if(e.kind==Kind::text){
-                directory.add(e.node,"");
-                snprintf(b,sizeof b,"[Ch%lu !%08lx %s%s] ",(unsigned long)e.channel,(unsigned long)e.node,directory.name(e.node),e.to&&e.to!=broadcast?" DM":"");
+                snprintf(b,sizeof b,"[Ch%lu !%08lx %s%s] ",(unsigned long)e.channel,(unsigned long)e.node,directory.name(e.node,e.channel),e.to&&e.to!=broadcast?" DM":"");
                 t.write(b);t.write(e.text);t.write("\r\n");
             }
             prompt(t,dest,channel,draft,ready);
@@ -141,6 +199,9 @@ bool run_hb_mesh(const char* line,fabgl::Terminal& t){
                 t.write("\r\n");
                 if(overflow)t.write("Line too long; not sent.\r\n");
                 else if(!strcmp(draft,"/nodes"))directory.show(t);
+                else if(!strcmp(draft,"/status"))directory.status(t,channel,false);
+                else if(!strcmp(draft,"/telemetry"))directory.status(t,channel,true);
+                else if(!strcmp(draft,"/map"))directory.plot(t,channel);
                 else if(!strcmp(draft,"/help"))help(t);
                 else if(!strcmp(draft,"/all"))dest=broadcast;
                 else if(!strncmp(draft,"/to ",4)){uint32_t id;if(node_number(draft+4,id))dest=id;else t.write("Use /to !12345678\r\n");}

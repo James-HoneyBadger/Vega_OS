@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "hb_mesh.hpp"
 #include <cstring>
+#include <cmath>
 
 namespace vega::mesh {
 bool Stream::feed(uint8_t b){
@@ -55,36 +56,113 @@ bool user(const Field& b,Event& e){
     if(!e.text[0])std::memcpy(e.text,short_name,sizeof short_name);
     return true;
 }
+bool float_value(const Field& f,float& out,float lo,float hi){
+    if(f.wire!=5)return false;
+    uint32_t bits=uint32_t(f.value);float v;
+    static_assert(sizeof v==sizeof bits,"protobuf float");
+    std::memcpy(&v,&bits,sizeof v);
+    if(!std::isfinite(v)||v<lo||v>hi)return false;
+    out=v;return true;
+}
+int32_t signed32(uint64_t v){
+    uint32_t bits=uint32_t(v);int32_t result;
+    std::memcpy(&result,&bits,sizeof result);return result;
+}
+bool position(const Field& b,Metrics& m){
+    Reader r{b.data,b.size};Field f;bool lat=false,lon=false;
+    int32_t y=0,x=0;
+    while(r.n){
+        if(!r.next(f))return false;
+        if(f.number==1&&f.wire==5){y=signed32(f.value);lat=true;}
+        if(f.number==2&&f.wire==5){x=signed32(f.value);lon=true;}
+    }
+    if(lat&&lon&&y>=-900000000&&y<=900000000&&x>=-1800000000&&x<=1800000000){
+        m.latitude=y;m.longitude=x;m.valid|=m_position;
+    }
+    return true;
+}
+bool device_metrics(const Field& b,Metrics& m){
+    Reader r{b.data,b.size};Field f;
+    while(r.n){
+        if(!r.next(f))return false;
+        if(f.number==1&&f.wire==0&&f.value<=101){m.battery=unsigned(f.value);m.valid|=m_battery;}
+        if(f.number==2&&float_value(f,m.voltage,0,1000))m.valid|=m_voltage;
+        if(f.number==3&&float_value(f,m.utilization,0,100))m.valid|=m_util;
+        if(f.number==4&&float_value(f,m.air_tx,0,100))m.valid|=m_air;
+        if(f.number==5&&f.wire==0&&f.value<=0xffffffffu){m.uptime=uint32_t(f.value);m.valid|=m_uptime;}
+    }
+    return true;
+}
+bool environment_metrics(const Field& b,Metrics& m){
+    Reader r{b.data,b.size};Field f;
+    while(r.n){
+        if(!r.next(f))return false;
+        if(f.number==1&&float_value(f,m.temperature,-273.15f,1000))m.valid|=m_temp;
+        if(f.number==2&&float_value(f,m.humidity,0,100))m.valid|=m_humidity;
+        if(f.number==3&&float_value(f,m.pressure,0,1200))m.valid|=m_pressure;
+    }
+    return true;
+}
+bool telemetry(const Field& b,Metrics& m){
+    Reader r{b.data,b.size};Field f,variant;
+    while(r.n){if(!r.next(f))return false;
+        if(f.number>=2&&f.wire==2)variant=f;
+    }
+    if(variant.number==2)return device_metrics(variant,m);
+    if(variant.number==3)return environment_metrics(variant,m);
+    return true;
+}
 bool node(const Field& b,Event& e){
     Reader r{b.data,b.size};Field f;
     while(r.n){
         if(!r.next(f))return false;
         if(f.number==1&&f.wire==0&&f.value<=0xffffffffu)e.node=uint32_t(f.value);
         if(f.number==2&&f.wire==2&&!user(f,e))return false;
-        if(f.number==7&&f.wire==0&&f.value<=7)e.channel=uint32_t(f.value);
+        if(f.number==3&&f.wire==2&&!position(f,e.metrics))return false;
+        if(f.number==4&&float_value(f,e.metrics.snr,-100,100))e.metrics.valid|=m_snr;
+        if(f.number==5&&f.wire==5){e.metrics.last_heard=uint32_t(f.value);e.metrics.valid|=m_last_heard;}
+        if(f.number==6&&f.wire==2&&!device_metrics(f,e.metrics))return false;
+        if(f.number==7&&f.wire==0){if(f.value>7)return true;e.channel=uint32_t(f.value);}
+        if(f.number==8&&f.wire==0){e.metrics.via_mqtt=f.value!=0;e.metrics.valid|=m_mqtt;}
+        if(f.number==9&&f.wire==0&&f.value<=7){e.metrics.hops=unsigned(f.value);e.metrics.valid|=m_hops;}
     }
     if(e.node)e.kind=Kind::node;
     return true;
 }
 bool packet(const Field& b,Event& e){
-    Reader r{b.data,b.size};Field f,d;bool decoded=false;
+    Reader r{b.data,b.size};Field f,d;bool decoded=false;unsigned hop_start=0,hop_limit=0;bool have_start=false;
     while(r.n){
         if(!r.next(f))return false;
         if(f.number==1&&f.wire==5)e.node=uint32_t(f.value);
         if(f.number==2&&f.wire==5)e.to=uint32_t(f.value);
         if(f.number==3&&f.wire==0){if(f.value>7)return true;e.channel=uint32_t(f.value);}
         if(f.number==6&&f.wire==5)e.id=uint32_t(f.value);
+        if(f.number==7&&f.wire==5){e.metrics.last_heard=uint32_t(f.value);e.metrics.valid|=m_last_heard;}
+        if(f.number==8&&float_value(f,e.metrics.snr,-100,100))e.metrics.valid|=m_snr;
+        if(f.number==9&&f.wire==0&&f.value<=7){hop_limit=unsigned(f.value);}
+        if(f.number==12&&f.wire==0){
+            int32_t rssi=signed32(f.value);if(rssi>=-200&&rssi<=0){e.metrics.rssi=rssi;e.metrics.valid|=m_rssi;}
+        }
+        if(f.number==14&&f.wire==0){e.metrics.via_mqtt=f.value!=0;e.metrics.valid|=m_mqtt;}
+        if(f.number==15&&f.wire==0&&f.value<=7){hop_start=unsigned(f.value);have_start=true;}
         if(f.number==4&&f.wire==2){d=f;decoded=true;}
         if(f.number==5&&f.wire==2)decoded=false;
     }
     if(!decoded)return true;
-    Reader dr{d.data,d.size};uint64_t port=0;bool payload=false;
+    if(have_start&&hop_start>0&&hop_start>=hop_limit){
+        e.metrics.hops=hop_start-hop_limit;e.metrics.valid|=m_hops;
+    }
+    Reader dr{d.data,d.size};uint64_t port=0;Field payload;
     while(dr.n){
         if(!dr.next(f))return false;
         if(f.number==1&&f.wire==0)port=f.value;
-        if(f.number==2&&f.wire==2){safe_copy(e.text,sizeof e.text,f);payload=f.size>0;}
+        if(f.number==2&&f.wire==2)payload=f;
     }
-    if(port==1&&payload&&e.node)e.kind=Kind::text;
+    if(!payload.size||!e.node)return true;
+    if(port==1){safe_copy(e.text,sizeof e.text,payload);e.kind=Kind::text;}
+    else if(port==3){if(!position(payload,e.metrics))return false;if(e.metrics.valid&m_position)e.kind=Kind::position;}
+    else if(port==4){if(!user(payload,e))return false;e.kind=Kind::node;}
+    else if(port==67){if(!telemetry(payload,e.metrics))return false;e.kind=Kind::telemetry;}
     return true;
 }
 struct Writer {
@@ -99,6 +177,24 @@ Frame finish(Frame& f,const Writer& w){
     if(!w.ok||!w.n||w.n>max_frame)return {};
     f.bytes[0]=0x94;f.bytes[1]=0xc3;f.bytes[2]=uint8_t(w.n>>8);f.bytes[3]=uint8_t(w.n);f.size=w.n+4;return f;
 }
+}
+void merge_metrics(Metrics& target,const Metrics& incoming){
+    const auto v=incoming.valid;
+    if(v&m_snr)target.snr=incoming.snr;
+    if(v&m_rssi)target.rssi=incoming.rssi;
+    if(v&m_hops)target.hops=incoming.hops;
+    if(v&m_battery)target.battery=incoming.battery;
+    if(v&m_voltage)target.voltage=incoming.voltage;
+    if(v&m_util)target.utilization=incoming.utilization;
+    if(v&m_air)target.air_tx=incoming.air_tx;
+    if(v&m_temp)target.temperature=incoming.temperature;
+    if(v&m_humidity)target.humidity=incoming.humidity;
+    if(v&m_pressure)target.pressure=incoming.pressure;
+    if(v&m_position){target.latitude=incoming.latitude;target.longitude=incoming.longitude;}
+    if(v&m_last_heard)target.last_heard=incoming.last_heard;
+    if(v&m_uptime)target.uptime=incoming.uptime;
+    if(v&m_mqtt)target.via_mqtt=incoming.via_mqtt;
+    target.valid|=v;
 }
 bool decode(const uint8_t* data,size_t size,Event& result){
     result={};if(!data||!size||size>max_frame)return false;

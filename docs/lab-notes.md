@@ -394,3 +394,7 @@ indicator; both profiles must rebuild before reporting target success.
 ## 2026-12-27 — HB Mesh initial source
 
 - Portable host suite passed on Mac Studio with `make HOST_OS=Linux test`; native Mac Keychain helper compile failed before tests. New mesh codec and launcher tests passed. Firmware build and hardware RF qualification pending; no device flashed.
+
+## 2026-12-27 — HB Mesh telemetry and shared-position plot
+
+Expanded the native local TCP client on feature/hb-mesh-2.0. Added bounded node/channel metrics, decoded POSITION_APP and TELEMETRY_APP, local status and sensor views and a relative opt-in shared-position grid. No automatic location requests, bridging, radio configuration, persistent history or Internet listener. Verified extended codec fixtures and make HOST_OS=Linux test on Mac Studio (exit 0). Firmware CI and physical radio interoperability remain pending. No flash; Vega I and 1.1 untouched.
