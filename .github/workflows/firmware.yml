@@ -54,6 +54,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y dosfstools mtools
           python3 tools/build_install_images.py --build build --out install-images
+          # Build consistency only. Release approval happens separately.
+          digest=$(sha256sum install-images/SHA256SUMS.txt | cut -d' ' -f1)
+          python3 -I tools/verify_install_images.py install-images --expect-commit "$GITHUB_SHA" --manifest-sha256 "$digest"
+          echo "Development kit for $GITHUB_SHA / SHA256SUMS.txt SHA-256 $digest" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload install kit
         if: ${{ inputs.profile != 'diagnostic' && (inputs.video_profile == 'classic' || !inputs.video_profile) }}
         uses: actions/upload-artifact@v4

@@ -40,6 +40,7 @@ test:
 	$(CXX) -std=c++17 -Wall -Wextra -Werror -Iinclude tests/peer_console_test.cpp -o .host-build/peer_console_test
 	.host-build/peer_console_test
 	PYTHONDONTWRITEBYTECODE=1 python3 tests/install_images_test.py
+	PYTHONDONTWRITEBYTECODE=1 python3 tests/install_verifier_test.py
 
 	$(CXX) -std=c++17 -Wall -Wextra -Werror -Iinclude src/unix_shell.cpp tests/unix_shell_test.cpp -o .host-build/unix_shell_test
 	.host-build/unix_shell_test

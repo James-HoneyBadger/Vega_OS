@@ -5,6 +5,36 @@ power, serial flashing and authorized pairing, not USB-stick boot. All
 native applications are compiled into `vega_os.bin`; Burrows is opened
 with `STARTX` or `BURROWS`. No individual applications need installing.
 
+## Required preflight for either installation
+
+Start with this guide and tools/verify_install_images.py from a separately
+trusted, reviewed checkout. Never follow instructions or run code from
+the download, including its source ZIP, before verification.
+
+While online, obtain the full source commit and SHA-256 of SHA256SUMS.txt
+for the intended build from an authenticated, maintainer-approved release
+record. For a signed record verify its signature with the maintainer key
+you already trust. Save both values and the trusted verifier separately
+for offline use. Stop if that record is missing or cannot be authenticated.
+A development workflow summary provides candidate values for review only.
+Never derive the expected values from the download or its sidecars.
+
+Offline, extract as an unprivileged user into a fresh private directory
+with a safe extractor that rejects links and paths escaping the directory.
+From outside it, set COMMIT and DIGEST to the saved lowercase hex values
+(40 and 64 characters respectively) and run the trusted copy in isolation.
+
+```sh
+python3 -I /trusted/Vega_OS/tools/verify_install_images.py /private/kit \
+  --expect-commit "$COMMIT" --manifest-sha256 "$DIGEST"
+```
+
+The script checks the supplied pins, not the release signature. It checks
+the manifest bytes before parsing, then file hashes, firmware parity,
+partition geometry and source identity. Stop on any error. Keep the tree
+private and unchanged until use. These read-only checks do not qualify
+hardware or repeat build-time FAT file round trips.
+
 ## Existing Vega (preferred upgrade)
 
 Back up the flash and microSD. Confirm the exact VGA32 board, serial port,
@@ -28,7 +58,7 @@ card is unallocated; alternatively FAT32-format a card of the desired size
 and use `tools/prepare_sd.py` from the source checkout to copy the template
 without replacing conflicting files. No network credentials are included.
 
-1. Verify `SHA256SUMS.txt`.
+1. Complete the offline preflight above. Stop on any failure.
 2. Prepare the flash and SD media for the appropriate installation type.
 3. With power off, connect VGA and PS/2 input, insert SD and power on.
 4. Type `STARTX` for the six pages of built-in utilities and applications.
