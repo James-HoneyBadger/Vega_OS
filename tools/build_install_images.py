@@ -87,7 +87,7 @@ def main():
     for name in ('LICENSE',):
         shutil.copyfile(ROOT / name, args.out / name)
     # Host tools for paired remote console and file transfers accompany the kit.
-    shutil.copytree(ROOT / 'tools', args.out / 'tools', ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
+    shutil.copytree(ROOT / 'tools', args.out / 'tools', ignore=shutil.ignore_patterns('__pycache__', '*.pyc', 'verify_install_images.py'))
     shutil.copytree(ROOT / 'docs', args.out / 'docs')
     shutil.copytree(ROOT / 'sdcard', args.out / 'sdcard')
     shutil.copytree(ROOT / 'apps/pilot', args.out / 'notices/pilot')

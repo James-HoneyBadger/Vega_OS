@@ -390,3 +390,16 @@ indicator; both profiles must rebuild before reporting target success.
   adapter with malformed/incorrect result tests; 35 desktop tiles.
 - Entire Mac host suite passed before additional smoke cases, no board or
   golden release changed. Firmware build and physical qualification pending.
+
+## 2026-12-27 — 2.0 installation kit preflight
+
+- Build `b92a881`: standard and diagnostic CI passed (runs 52208413771 and 52208416644).
+- Downloaded standard installation artifact and verified all 213 manifest entries; the 1,271,392-byte application exactly matches its placement in the 4 MiB factory image, partition entries and erased configuration checked, 128 MiB MBR/FAT32 card geometry checked, source archive SHA matches BUILD.txt.
+- Read-only verifier host regression: five tests pass, including missing/unlisted files, corrupt payload, wrong commit, rehashed bad MBR and unsafe manifest paths. Full `make test` passed on Mac Studio. The kit builder independently checks FAT filesystem and file round-trip in CI.
+- No physical flash, board qualification or case printing performed for this increment. Vega I and 1.1.0 unchanged.
+
+## 2026-12-28 — Offline trust check
+
+- Tested PR 1926bc2 with development 4c05cc0 and the separate verifier on Mac Studio.
+- Seven verifier tests passed with synthetic files, including a rewritten manifest and missing pins. Full make test passed with the explicit Xcode macOS SDK and arm64 macOS 14 deployment target for Swift.
+- Release approval and authentication of the two saved values are external steps. No release signed, firmware built or hardware tested.
